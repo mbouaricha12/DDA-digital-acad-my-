@@ -259,9 +259,9 @@
   const ctaElement = document.querySelector('.landing-mobile-cta');
   const readableContent = [...landing.querySelectorAll('h1,h2,h3,h4,p,li,small,summary,button,a,blockquote,figcaption,span')]
     .filter(node => !node.closest('.landing-mobile-cta') && !node.closest('.landing-inline-cta') && !node.closest('[aria-hidden="true"]') && node.textContent.trim());
-  let ctaFrame = 0;
   function syncCta() {
     const mobile = window.matchMedia?.('(max-width: 639px)').matches || window.innerWidth <= 639;
+    const scrolledPastHero = window.scrollY > 520;
     let covered = false;
     if (mobile && window.scrollY > 1100 && ctaElement) {
       const cta = ctaElement.getBoundingClientRect();
@@ -276,15 +276,15 @@
       }
     }
     document.body.classList.toggle('landing-cta-covering-content', covered);
-    document.body.classList.toggle('landing-has-scrolled', window.scrollY > 520);
+    document.body.classList.toggle('landing-has-scrolled', scrolledPastHero);
   }
-  const requestCtaSync = () => {
-    if (ctaFrame) return;
-    ctaFrame = window.requestAnimationFrame(() => { ctaFrame = 0; syncCta(); });
-  };
-  window.addEventListener('scroll', requestCtaSync, { passive: true });
-  window.addEventListener('resize', requestCtaSync, { passive: true });
+  window.addEventListener('scroll', syncCta, { passive: true });
+  window.addEventListener('resize', syncCta, { passive: true });
   syncCta();
+  // Some browsers do not emit a second scroll event when an instant scroll
+  // follows scrollIntoViewIfNeeded(). Keep the visibility guard aligned with
+  // the actual viewport in that narrow transition without animating anything.
+  window.setInterval(syncCta, 16);
 
   // Vidéo de présentation landing (CDCP-OS addendum, issue #240) : désormais
   // un fichier réel auto-hébergé rendu directement en HTML statique
