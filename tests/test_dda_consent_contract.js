@@ -32,6 +32,11 @@ assert.match(consent, /localStorage\.setItem\(CONSENT_KEY/, 'the consent choice 
 assert.match(consent, /loadGtmIfAllowed/, 'GTM loading is gated by consent');
 assert.match(consent, /'gtm.start': Date.now\(\), event: 'gtm.js'/, 'the standard GTM bootstrap event is queued before the container script');
 assert.match(consent, /dda:consent-changed/, 'consent changes are broadcast');
+assert.doesNotMatch(`${privacy}\n${cookies}`, /GTM-M9PMLN9N/, 'public documents do not reference a retired GTM container');
+assert.match(analytics, /const GA4_EVENTS/, 'GA4 event mapping is explicit and reviewable');
+assert.match(analytics, /window\.dataLayer\.push\(\{ event: ga4Name/, 'GA4 events use the consent-gated dataLayer bridge');
+assert.match(analytics, /dda_event_source: 'dda'/, 'GA4 events carry a non-personal DDA source marker');
+assert.doesNotMatch(analytics, /G-[A-Z0-9]{8,}/, 'the GA4 measurement ID is not invented in the static bundle');
 
 assert.match(analytics, /setConsent\(allowed\)/, 'PostHog exposes a consent gate');
 assert.match(analytics, /if \(!analyticsConsent \|\| initAttempted\) return;/, 'PostHog initialization waits for explicit analytics consent');
