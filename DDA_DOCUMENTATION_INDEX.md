@@ -1,0 +1,117 @@
+# DDA — Index documentaire central
+
+**Version :** 1.0 — 30 novembre 2026  
+**Périmètre :** inventaire récursif de `main` au 30 novembre 2026  
+**Dépôt :** `mbouaricha12/DDA-digital-acad-my-`  
+**Statut :** index de gouvernance initial — classification détaillée en cours  
+**Règle :** cet index oriente la lecture; il ne remplace ni les sources de code, ni les décisions du fondateur, ni les spécifications spécialisées.
+
+## 1. Pourquoi cet index existe
+
+Le dépôt contient **110 fichiers Markdown** au moment de l'inventaire. Ils ont été produits à des dates, sur des branches et pour des missions différentes. Certains décrivent une cible, d'autres un état observé à une date donnée, une livraison passée, un risque, une procédure ou un handoff.
+
+Un document n'est donc pas automatiquement actuel parce qu'il est long, récent dans son nom, placé à la racine ou rédigé comme une instruction.
+
+## 2. Hiérarchie de résolution des conflits
+
+En cas de divergence, appliquer cet ordre sans effacer l'historique :
+
+1. Décision explicite et datée du fondateur, si elle est toujours en vigueur.
+2. Règles de sécurité, conformité, confidentialité et gouvernance multi-agent.
+3. État réel du code, des tests et de la configuration de la branche de travail, puis preuve de production si la mission concerne la disponibilité publique.
+4. Registres opérationnels courants et audits récents dont le SHA de base et les limites sont explicites.
+5. Spécification spécialisée validée pour le domaine concerné.
+6. Master Charter 2027 pour la direction et la feuille de route, sans lui donner le pouvoir de remplacer une preuve technique.
+7. Blueprint, cahiers des charges et documents de conception antérieurs.
+8. Rapports historiques, handoffs anciens, notes de session et documents d'expérimentation.
+
+**Important :** cette hiérarchie est une règle de traitement, pas une certification que chaque document a déjà été validé. Si deux sources du même niveau se contredisent, l'agent doit arrêter la partie concernée, documenter les deux passages et demander une décision. Pour les prix, droits, accès, paiements, sécurité, données et changements de produit, aucune interprétation autonome.
+
+## 3. Statuts de classement
+
+| Statut | Signification | Usage agent |
+|---|---|---|
+| NORMATIF | Règle ou décision active confirmée | À respecter |
+| RÉFÉRENCE SPÉCIALISÉE | Cadrage du domaine toujours pertinent, à confronter au code | À lire pour le domaine |
+| ÉTAT DATÉ | Audit/rapport vrai à son SHA et sa date | Contexte; revalider avant action |
+| HISTORIQUE | Compte rendu d'une tranche passée ou d'une session | Ne pas prendre comme état courant |
+| EXPÉRIMENTAL | Prototype, analyse ou proposition non validée | Ne pas implémenter sans autorisation |
+| À VÉRIFIER | Autorité, statut, cohérence ou contenu non encore examiné | Ne pas utiliser comme instruction |
+| ARCHIVE / SUPERSEDÉ | Remplacé ou conservé pour traçabilité | Lecture uniquement si nécessaire |
+
+Un document peut être utile dans plusieurs domaines; son statut peut évoluer. L'index doit être mis à jour par PR, jamais par modification silencieuse.
+
+## 4. Documents de navigation et de suivi prioritaires
+
+| Chemin | Classe initiale | Utilité | Limite |
+|---|---|---|---|
+| `README.md` | ÉTAT DATÉ / point d'entrée | Architecture et état vérifié au 18 novembre | Revalider le SHA et l'état courant |
+| `docs/PROJECT_STATUS.md` | ÉTAT DATÉ | Situation opérationnelle et PR à cette date | Ne pas supposer que les PR/branches sont toujours dans le même état |
+| `docs/DDA_AUDIT_COMPLET_PRE_LANCEMENT_2026-11-16.md` | ÉTAT DATÉ | Audit complet daté du 18 novembre | Ses tests et constats sont attachés à leur base |
+| `docs/DDA_MULTI_AGENT_HANDOFF_2026-11-18.md` | RÉFÉRENCE SPÉCIALISÉE | Isolation des agents, ownership, compte rendu | Revalider les branches et responsabilités ouvertes |
+| `docs/DECISION_LOG.md` | NORMATIF pour les décisions explicitement confirmées; sinon à vérifier | Historique des décisions et recommandations | Distinguer une décision du fondateur d'une recommandation |
+| `docs/EXECUTION_LOG.md` | ÉTAT DATÉ | Journal d'exécution | Vérifier les dernières entrées et preuves |
+| `docs/RISK_REGISTER.md` | RÉFÉRENCE SPÉCIALISÉE | Risques ouverts | Confirmer leur état actuel |
+| `DDA_MASTER_BUILD_REGISTER.md` | HISTORIQUE / registre de construction | Mémoire produit volumineuse et traçabilité | Ne pas la charger entière par défaut; notes correctives internes; pas une source runtime |
+| `DDA_STRUCTURE_GUARDRAILS.md` | RÉFÉRENCE SPÉCIALISÉE | Invariants structurels et UX | Confirmer les contrats correspondants dans le code |
+| `DDA_PRODUCT_MASTER_BLUEPRINT_V2.md` | RÉFÉRENCE DE CONCEPTION DATÉE | Vision et architecture cible | Plusieurs états techniques sont dépassés par les audits de novembre |
+| `DDA_MASTER_SPEC_AUDIT_2026-11-10.md` | ÉTAT DATÉ | Audit de spécification et verdict Free/Premium | Ne pas utiliser seul pour l'état courant |
+| `DDA_STABILISATION_ADDENDUM_2026-11-11.md` | À VÉRIFIER | Addendum de stabilisation | Vérifier portée et SHA |
+| `DDA_MASTER_CHARTER_2027.md` | CHARTER PROPOSÉ | Orientation stratégique 2027 | Ne vaut pas approbation de prix, fonctionnalités ou dépenses |
+| `AGENTS.md` | INSTRUCTIONS AGENT | Règles de travail | Doit rester court et pointer vers cet index et le routage |
+| `DDA_WORK_LOG.md` | CONTINUITÉ | Reprise du travail | Toujours vérifier branche/SHA réels |
+| `DDA_DECISION_LOG.md` | DÉCISIONS | Décisions et questions ouvertes | Une proposition n'est pas une approbation |
+| `DDA_RELEASE_CHECKLIST.md` | RELEASE | Contrôle avant livraison | Compléter avec les preuves du commit courant |
+| `DDA_EXECUTION_BACKLOG_2026-12_2027-02.md` | BACKLOG | Ordre proposé des lots | Ne déclenche pas automatiquement les lots |
+
+## 5. Domaines documentaires
+
+Les regroupements ci-dessous servent au routage; ils ne déclarent pas que tous les documents sont approuvés.
+
+### Produit, vision, architecture et gouvernance
+`DDA_Cahier_des_Charges_Produit_OS_V1.md`, `DDA_Instruction_Finale_Agent_Unique_V1.md`, `DDA_PRODUCT_MASTER_BLUEPRINT_V2.md`, `DDA_MASTER_BUILD_REGISTER.md`, `DDA_MASTER_SPEC_AUDIT_2026-11-10.md`, `DDA_LAUNCH_CLARITY_AND_COMMERCIAL_SCOPE.md`, `DDA_STRUCTURE_GUARDRAILS.md`, `DDA_ROUTE_MAP.md`, `DDA_HANDOVER_BRIEF-1.md`, `docs/DDA_TRANCHE0_NETTOYAGE_CONFIANCE_ORIENTATION_2026-11-12.md`, `docs/DDA_REGISTRE_REPRISE_OPERATIONNELLE_2026-11-09.md`, `docs/DDA_MULTI_AGENT_HANDOFF_2026-11-18.md`.
+
+### Academy, curriculum, Learning, Labs et expérience apprenant
+`DDA_LAB_PEDAGOGICAL_REBUILD_AUDIT.md`, `DDA_P1_DASHBOARD_METRICS_REPORT.md`, `DDA_INFORMATION_ARCHITECTURE_AUDIT.md`, `DDA_INFORMATION_ARCHITECTURE_TARGET.md`, `DDA_NEXT_PRIORITY_INSTRUCTIONS.md`, `docs/DDA_PILIER_PRODUITS_DIGITAUX_CURRICULUM_2026-11-14.md`, `docs/DDA_TRADING_LAB_SPEC_2026-11-14.md`, `docs/DDA_NEW_USER_M0_FRICTION_AUDIT_2026-11-09.md`, `docs/DDA_LAB_STAGING_VALIDATION_2026-11-13.md`, `docs/DDA_USER_FEEDBACK_EVOLUTION_PLAN_2026-10-17.md`, `docs/PHASE_FORMATEUR_STATISTIQUES_AUDIT_2026-11-10.md`.
+
+### Frontend, UX, landing, performance et SEO
+`DDA_ELITE_UX_NAVIGATION_REVIEW_2026-09-28.md`, `DDA_LANDING_FINALIZATION_REPORT.md`, `DDA_LANDING_UX_AUDIT_2026-10-01.md`, `docs/CDCP_OS_ADDENDUM_LANDING_VIDEO_MOTION_DESIGN.md`, `docs/DDA_PHASE2_UX_CORRECTION_SPECS_2026-10-17.md`, `docs/DDA_UX_PASS2_AUDIT.md`, `docs/DDA_UX_TRANSFORMATION_AUDIT_2026-11-10.md`, `docs/DDA_HOME_PERFORMANCE_AUDIT_2026-11-10.md`, `docs/DDA_SEO_AUDIT_2026-11-13.md`, `docs/DDA_SEO_CRAWLER_REMEDIATION_ADDENDUM_2026-11-13.md`, `docs/DDA_GOOGLE_INDEXING_RUNBOOK.md`, `docs/DDA_LANDING_VIDEO_SCRIPT_STORYBOARD_2026-11-13.md`, `docs/DDA_VIDEO_COVERAGE_PLAN_2026-11-13.md`, `docs/DDA_VIDEO_SCRIPTS_V1_2026-10-16.md`.
+
+### Authentification, backend, données, sécurité et infrastructure
+`DDA_AUTHENTICATION_RELIABILITY_AUDIT.md`, `DDA_AUTH_REMOTE_DB_RISK_ANALYSIS_2026-09-27.md`, `DDA_BFF_EXTERNAL_DEPLOYMENT_GUIDE_2026-09-28.md`, `DDA_P3_DATA_CONTRACT_OWNERSHIP_2026-09-27.md`, `DDA_P3_IDENTITY_SESSION_API_2026-09-27.md`, `DDA_P3_INFRASTRUCTURE_DECISION_2026-09-27.md`, `DDA_P3_RLS_OWNERSHIP_TESTS_2026-09-28.md`, `DDA_P3_SUPABASE_BOOTSTRAP_2026-09-28.md`, `DDA_SECURITY_PII_HARDENING_2026-09-27.md`, `DDA_RLS_AUTOMATED_AUDIT_2026-09-28.md`, `docs/DDA_SERVER_FOUNDATION_AUDIT_2026-10-15.md`, `docs/DDA_CODE_COVERAGE_BASELINE_2026-11-15.md`, `docs/DDA_ADMIN_OWNER_BOOTSTRAP.md`, `docs/DDA_DASHBOARD_TRANSFER_FIX_2026-11-16.md`.
+
+### Billing, Premium, ressources et partenariats
+`DDA_FREE_PREMIUM_ACCESS_STRATEGY.md`, `DDA_P4_CHARIOW_BILLING.md`, `DDA_PREMIUM_TECHNICAL_SPECIFICATION_V1.md`, `DDA_PREMIUM_FINISH_HANDOVER_2026-09-27.md`, `DDA_PREMIUM_P2_HANDOVER_2026-09-27.md`, `docs/DDA_PREMIUM_ACTIVATION_CHECKLIST_2026-10-16.md`, `docs/DDA_PREMIUM_VALUE_AUDIT_2026-10-15.md`, `docs/DDA_DOWNLOADABLE_RESOURCES_2026-11.md`, `docs/DDA_CHARIOW_VS_SASPAY_COMPARISON_2026-11-13.md`, `docs/DDA_SASPAY_INTEGRATION_PREP_2026-11-13.md`, `docs/DDA_FREE_PILOT_CHECKLIST_2026-10-16.md`.
+
+### Terminal, marché, BRVM et fournisseurs de données
+`DDA_TERMINAL_FOUNDATION_SCOPE_VALIDATION.md`, `docs/DDA_BRVM_AUDIT_AND_SERVER_MODEL_2026-10-18.md`, `docs/DDA_BRVM_INTEGRATION_ARCHITECTURE_2026-11-13.md`, `docs/DDA_BRVM_PHASE1_AUDIT_2026-10-18.md`, `docs/DDA_BRVM_PHASE1_AUDIT_2026-10-24.md`, `docs/DDA_BRVM_PHASE3_PUBLICATIONS_2026-10-18.md`, `docs/DDA_BRVM_SOURCE_GOVERNANCE_2026-10-18.md`, `docs/DDA_MARKET_DATA_SOURCE_COMPARISON_2026-11-14.md`, `docs/DDA_MT5_FEASIBILITY_REPORT_2026-11-14.md`.
+
+### IA, automatisation, exploitation et release
+`docs/DDA_AI_ACTIVATION_PROCEDURE_2026-11-14.md`, `docs/DDA_QUICK_SKILLS_DISCOVERY_2026-11-14.md`, `docs/DDA_PRODUCTION_SMOKE_TEST.md`, `docs/DDA_STAGING_VALIDATION_DOSSIER_2026-11-14.md`, `docs/DDA_LAUNCH_OPERATIONAL_CHECKLIST_2026-11-14.md`, `docs/DDA_READY_FOR_LAUNCH_2026-11-14.md`, `docs/DDA_LAUNCH_FINAL_REPORT_2026-11-05.md`, `docs/DDA_LAUNCH_FINAL_AUDIT_2026-10-15.md`, `docs/DDA_LAUNCH_PREPARATION_REPORT_2026-10-16.md`, `docs/DDA_LAUNCH_STATUS_2026-10-25.md`, `docs/DDA_COMPLETE_AUDIT_2026-10-15.md`, `docs/DDA_GENERAL_PLATFORM_AUDIT_2026-10-27.md`, `docs/DDA_SITE_COMPLETION_AUDIT_2026-10-15.md`, `docs/DDA_MAIN_REMAINING_BUGS_AUDIT_2026-11-16.md`, `docs/DDA_AUDIT_GLOBAL_BASELINE_2026-11-09.md`, `docs/DDA_AUDIT_COMPLET_PRE_LANCEMENT_2026-11-16.md`, `docs/EXECUTION_LOG.md`, `docs/PROJECT_STATUS.md`, `docs/DECISION_LOG.md`, `docs/RISK_REGISTER.md`, `docs/dda-surface-audit-matrix.md`, `reports/DDA_RAPPORT_CONTINUITE_ALIGNEMENT_CAHIER_2026-11-09.md`.
+
+## 6. Documents d'expérimentation et d'appoint
+
+`experiments/CDCP_OS_1_0_ALIGNEMENT.md`, `experiments/M1_1_BUILD_NOTES.md`, `experiments/M1_1_INTEGRATION_STATUS.md`, `plan.md`, `TODO.md`, `RAPPORT_COMPLET_DDA_P3_VIDEO.md`, `bff/README.md`, `docs/DDA_LOT_2A_UX_TICKETS_2026-10-17.md`.
+
+Ces éléments sont à consulter selon la mission. Un fichier de tickets, un brouillon ou un rapport de continuité n'est pas une instruction d'architecture.
+
+## 7. Contradictions et alertes déjà identifiées
+
+- Des documents de septembre décrivent un prototype essentiellement local et un backend futur; les audits de novembre décrivent des fondations BFF/Supabase présentes, avec des intégrations de production qui restent à prouver. Les documents anciens restent valables pour leur contexte historique, pas pour décrire automatiquement l'état actuel.
+- Le README et les audits de novembre distinguent code présent et activation réelle; cette distinction est obligatoire pour Premium, Chariow, IA, données de marché et synchronisation.
+- `DDA_MASTER_BUILD_REGISTER.md` contient des notes de correction et des récits de tranches successives. Il faut lire la note de statut pertinente, pas traiter toutes ses affirmations comme simultanément vraies.
+- Les SHA de référence et les PR citées dans les documents peuvent être anciens. Le SHA de base réel est celui récupéré de GitHub au début de chaque mission.
+- Certains documents ont des noms de date différents de la date effective de l'audit; toujours lire le champ « audit réalisé » dans le corps.
+- Les propositions de prix, d'offres, de produits et de roadmap ne sont pas des autorisations commerciales.
+
+## 8. Protocole de mise à jour
+
+Toute modification de cet index doit :
+1. être faite dans une PR documentaire;
+2. ajouter le chemin exact et la raison de la classification;
+3. citer les sections qui justifient le statut;
+4. signaler les conflits non résolus;
+5. conserver les documents historiques et leur traçabilité;
+6. mettre à jour les parcours agent si la mission change.
+
+**Limite de cette version :** l'inventaire de chemins est exhaustif pour les 110 fichiers Markdown trouvés sur `main` au 30 novembre 2026. La lecture ciblée des documents de référence a commencé, mais la revue intégrale, ligne par ligne, des 110 contenus et la validation finale de chaque statut restent à effectuer. Les catégories de domaines sont un routage initial, pas une classification finale de tous les fichiers.
