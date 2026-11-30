@@ -34,7 +34,7 @@
 ## Livraison
 - [ ] Plan de retour arrière documenté.
 - [ ] Documentation et Build Register mis à jour.
-- [ ] Work Log mis à jour.
+- [ ] `docs/EXECUTION_LOG.md` mis à jour.
 - [ ] PR décrit tests, risques et migrations.
 - [ ] Validation du fondateur obtenue avant merge.
 - [ ] Validation du fondateur obtenue avant déploiement.
