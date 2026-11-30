@@ -340,3 +340,29 @@ Les deux documents suivants sont ajoutés sur la branche de cette PR, en plus de
 - Free/Premium : une stratégie ou spécification d'octobre n'autorise ni prix, ni vente, ni changement de permissions. Toute activation reste conditionnée à une décision produit du fondateur et à des preuves techniques récentes.
 
 **Limite du lot 4 :** 10 documents examinés. La revue cumulative est maintenant de 40 documents sur les 110 chemins du snapshot initial; 70 restent à examiner. Les deux nouveaux documents de gouvernance de cette PR ne font pas partie du dénominateur de 110.
+
+
+## 14. Résultats de la revue de contenu — lot 5 (10 documents)
+
+| Document | Statut retenu | Constat à conserver pour les agents |
+|---|---|---|
+| `DDA_ROUTE_MAP.md` | CARTE DE ROUTES HISTORIQUE — SEPTEMBRE | Décrit les routes, permissions et comportements SPA d'une tranche de septembre. Utile comme historique/navigation; les vues, permissions et contenus doivent être vérifiés dans le registre de routes et le code actuels. Les états « local » et les mappings de plans de ce document sont datés. |
+| `DDA_SITE_AUDIT_2026-09-27.md` | AUDIT HISTORIQUE DU PROTOTYPE | Constate un prototype statique non connecté en septembre. Ses affirmations d'absence de backend, paiement, IA ou données réelles ne décrivent plus nécessairement les couches codées/déployées en novembre. |
+| `DDA_STABILISATION_ADDENDUM_2026-11-11.md` | ADDENDUM DE STABILISATION — STATUT DE BRANCHE HISTORIQUE | Décrit des correctifs de séparation de profils, session BFF, DDA AI et vidéo sur une branche locale non commit/push à la date du rapport. Ne pas les considérer comme livrés sur main sans vérifier les commits et tests ultérieurs. |
+| `DDA_STRUCTURE_GUARDRAILS.md` | GARDE-FOUS STRUCTURELS — À CONFRONTER AUX RÈGLES COURANTES | Définit la séparation landing/access/app, états honnêtes, permission registry et contrats de structure. Les principes restent utiles; ses affirmations « prototype local sans backend/IA/paiement » sont historiques et doivent être actualisées selon le runtime de novembre. `AGENTS.md` reste le point d'entrée de gouvernance commun. |
+| `DDA_TERMINAL_FOUNDATION_SCOPE_VALIDATION.md` | CADRAGE TERMINAL V1 — HISTORIQUE | Décrit le Terminal comme cockpit pédagogique, sans cotation réelle ni exécution, et propose des capacités fondées sur le Learning Engine. Le statut de cadrage et les décisions demandées de septembre ne valent pas validation d'une nouvelle implémentation. (Déjà classé au lot 2; ce lot confirme sa référence dans la navigation historique.) |
+| `RAPPORT_COMPLET_DDA_P3_VIDEO.md` | RAPPORT D'EXÉCUTION HISTORIQUE — OCTOBRE | Décrit une branche `chore/p3-reconciliation`, 54 E2E et des livraisons vidéo spécifiques à son SHA. Les résultats sont attachés à cette branche et à octobre; ne pas utiliser ses nombres de tests ni son statut de main comme preuve actuelle. |
+| `TODO.md` | BACKLOG / CHECKLIST NON VALIDÉE | Liste des tâches ouvertes et critères d'inventaire Free/Premium, vidéos, UX et livraison. Une case cochée ou non cochée doit être confrontée aux commits et preuves; ce fichier ne constitue pas à lui seul un mandat d'exécution ni une source d'état. |
+| `bff/README.md` | README TECHNIQUE BFF — CONTREDIT PAR LES RAPPORTS PLUS RÉCENTS | Le document affirme « non déployé », migrations non appliquées et absence de projet distant, alors que `docs/RISK_REGISTER.md` au 21 nov. rapporte 11 migrations appliquées et configuration BFF/Chariow en production. Considérer le README BFF comme obsolète sur ces points; actualisation nécessaire après vérification des fichiers et environnements. Ses invariants de sécurité (secrets serveur, cookies sécurisés, CSRF, CORS, ownership) restent à préserver. |
+| `docs/CDCP_OS_ADDENDUM_LANDING_VIDEO_MOTION_DESIGN.md` | EXIGENCE PRODUIT / ISSUE #240 — À VÉRIFIER | Demande une vidéo de présentation et motion design comme livrable de lancement et précise les contraintes de vérité produit, accessibilité et performance. Le statut « à réaliser » est daté; vérifier l'issue #240, les assets et la landing actuelle avant de planifier ou annoncer que le livrable manque. |
+| `docs/DDA_AUDIT_GLOBAL_BASELINE_2026-11-09.md` | AUDIT BASELINE DATÉ — 9 NOVEMBRE | Établit Academy Free local comme périmètre le plus avancé et décrit plusieurs couches comme non configurées à cette date. Ses constats sur BFF, Chariow, Premium et IA ont été partiellement dépassés par les audits du 21 nov.; conserver le SHA de base `e86854e` et revalider chaque domaine sur le runtime actuel. |
+
+### Règles de lecture dérivées de ce lot
+
+- **BFF README vs Risk Register :** le README BFF est obsolète sur les affirmations de non-déploiement et de migrations non appliquées selon le registre du 21 nov. Ne pas simplement choisir un document sans preuve : vérifier l'hébergement, les migrations et les routes de production avant toute modification.
+- Les cartes de routes et garde-fous de septembre sont des repères historiques, pas des autorisations de modifier le routing ou les permissions.
+- Un addendum local/non poussé n'est pas une livraison. Pour chaque correctif annoncé, exiger commit, PR, CI et état de production si pertinent.
+- Les checklists et TODO ne remplacent pas une décision de priorisation; distinguer les cases à faire, les livraisons réelles et les demandes encore à arbitrer.
+- La vidéo et le motion design doivent être évalués à partir des assets et de l'issue actuelle, sans déduire qu'ils sont absents ou livrés depuis le seul addendum.
+
+**Limite du lot 5 :** 10 documents examinés. La revue cumulative est maintenant de 50 documents sur les 110 chemins du snapshot initial; 60 restent à examiner. Les documents déjà classés dans un lot antérieur ne sont pas comptés une seconde fois.
