@@ -21,7 +21,7 @@ En cas de divergence, appliquer cet ordre sans effacer l'historique :
 3. État réel du code, des tests et de la configuration de la branche de travail, puis preuve de production si la mission concerne la disponibilité publique.
 4. Registres opérationnels courants et audits récents dont le SHA de base et les limites sont explicites.
 5. Spécification spécialisée validée pour le domaine concerné.
-6. Documents d'orientation et de conception présents sur la branche cible, sans leur donner le pouvoir de remplacer une preuve technique. Les propositions de la PR #315 ne sont pas disponibles sur `main` tant qu'elles ne sont pas fusionnées.
+6. Documents d'orientation et de conception présents sur la branche cible, sans leur donner le pouvoir de remplacer une preuve technique. Le Master Charter et le backlog proposés dans la PR #315 ont été repris dans la présente branche documentaire; ils ne deviennent pas des preuves de l'état courant tant que cette PR n'est pas fusionnée.
 7. Blueprint, cahiers des charges et documents de conception antérieurs.
 8. Rapports historiques, handoffs anciens, notes de session et documents d'expérimentation.
 
@@ -99,7 +99,30 @@ Ces éléments sont à consulter selon la mission. Un fichier de tickets, un bro
 - Certains documents ont des noms de date différents de la date effective de l'audit; toujours lire le champ « audit réalisé » dans le corps.
 - Les propositions de prix, d'offres, de produits et de roadmap ne sont pas des autorisations commerciales.
 
-## 8. Protocole de mise à jour
+
+## 8. Résultats de la revue de contenu — lot 1 (10 documents)
+
+| Document | Statut retenu | Constat à conserver pour les agents |
+|---|---|---|
+| `README.md` | ÉTAT DATÉ — 18 nov. 2026 | Synthèse de l'architecture observée et des limites produit; revalider le SHA et la production avant toute affirmation actuelle. |
+| `docs/DDA_AUDIT_COMPLET_PRE_LANCEMENT_2026-11-16.md` | ÉTAT DATÉ — audit réalisé le 18 nov. | Free : GO conditionnel pour pilote; Premium payant : NO-GO; M1/`advanced_modules` décrit comme gate d'interface non sécurisé côté serveur; Terminal/IA/données live non confirmés. |
+| `docs/DDA_LAUNCH_OPERATIONAL_CHECKLIST_2026-11-14.md` | PROCÉDURE OPÉRATIONNELLE DATÉE | Actions humaines non cochées : smoke test avec deux comptes, recette sur appareil physique, vérification du domaine et des secrets BFF, support/rollback. |
+| `docs/DDA_PRODUCTION_SMOKE_TEST.md` | PROCÉDURE — NON EXÉCUTÉE selon le document | Script de test réel préparé; ce document n'est pas une preuve d'un smoke test réussi. |
+| `docs/DDA_STAGING_VALIDATION_DOSSIER_2026-11-14.md` | ÉTAT DATÉ / PREUVES DE STAGING | Résultats limités au périmètre et à l'environnement décrits; ne prouvent pas automatiquement la production. |
+| `docs/DDA_AI_ACTIVATION_PROCEDURE_2026-11-14.md` | PROCÉDURE / PRÉREQUIS | L'activation dépend de configurations et validations externes; l'existence du code IA ne vaut pas service actif. |
+| `docs/DDA_PREMIUM_VALUE_AUDIT_2026-10-15.md` | ÉTAT DATÉ — valeur produit locale | Décrit l'aperçu pédagogique Premium et ses validations locales; ne prouve ni paiement réel ni entitlement serveur commercial. |
+| `docs/DDA_PREMIUM_ACTIVATION_CHECKLIST_2026-10-16.md` | CHECKLIST DE PRÉPARATION | Préconditions juridiques, marchandes, BFF, Supabase, webhooks et entitlements; aucune activation n'est autorisée par ce document. |
+| `docs/DDA_MAIN_REMAINING_BUGS_AUDIT_2026-11-16.md` | ÉTAT DATÉ — commit `fb94027` | Identifie deux anomalies performance P1 (CLS desktop Academy Access et transfert dashboard); résultats attachés au commit audité. |
+| `docs/DDA_CODE_COVERAGE_BASELINE_2026-11-15.md` | BASELINE DE MESURE DATÉE | Chiffres rattachés à des branches/commits distincts et à des tests déterministes; ne pas les présenter comme couverture actuelle de `main` sans rerun. |
+
+### Règles de lecture dérivées de ce lot
+- Le statut opérationnel le plus récent trouvé dans les sources inspectées est un pilote Free conditionnel; ne pas l'élargir en lancement entièrement validé.
+- Premium reste non commercialisable tant que le cycle réel checkout, paiement, webhook signé, droits serveur, expiration/révocation et revue juridique n'a pas été démontré.
+- Le gate M1/`advanced_modules` est décrit dans l'audit pré-lancement comme une protection frontend insuffisante; toute vente ou exposition protégée exige une correction et une validation serveur.
+- Le smoke test de production est une procédure préparée, pas une preuve d'exécution.
+- Les anciens rapports de couverture, performances et tests restent attachés à leur SHA et à leur environnement.
+
+## 9. Protocole de mise à jour
 
 Toute modification de cet index doit :
 1. être faite dans une PR documentaire;
@@ -111,10 +134,10 @@ Toute modification de cet index doit :
 
 **Références consolidées dans cette proposition :** le Master Charter 2027 et le backlog décembre 2026–février 2027 de la PR #315 sont repris ici après harmonisation. Les propositions de journal de travail, journal de décisions racine et checklist release séparée ne sont pas reprises : les registres canoniques existent déjà sous `docs/` et doivent éviter les doublons.
 
-**Limite de cette version :** l'inventaire de chemins est exhaustif pour les 110 fichiers Markdown trouvés sur `main` au 30 novembre 2026. La lecture ciblée des documents de référence a commencé, mais la revue intégrale, ligne par ligne, des 110 contenus et la validation finale de chaque statut restent à effectuer. Les catégories de domaines sont un routage initial, pas une classification finale de tous les fichiers.
+**Limite de cette version :** l'inventaire de chemins est exhaustif pour les 110 fichiers Markdown trouvés sur `main` au 30 novembre 2026. La lecture ciblée des documents de référence a commencé. Le lot 1 ci-dessus documente 10 contenus examinés; la revue des autres contenus et la validation finale de chaque statut restent à effectuer. Les catégories de domaines sont un routage initial, pas une classification finale de tous les fichiers.
 
 
-## 9. Inventaire exhaustif des chemins Markdown (snapshot main du 30 novembre 2026)
+## 10. Inventaire exhaustif des chemins Markdown (snapshot main du 30 novembre 2026)
 
 Liste des 110 chemins détectés par l'arbre Git récursif. Cette liste certifie l'existence du chemin au moment du snapshot, pas la lecture ni la classification détaillée du contenu.
 
@@ -230,7 +253,7 @@ Liste des 110 chemins détectés par l'arbre Git récursif. Cette liste certifie
 - `reports/DDA_RAPPORT_CONTINUITE_ALIGNEMENT_CAHIER_2026-11-09.md`
 
 
-## 10. Documents ajoutés par la proposition documentaire
+## 11. Documents ajoutés par la proposition documentaire
 
 Les deux documents suivants sont ajoutés sur la branche de cette PR, en plus de l'inventaire historique des 110 chemins de `main` :
 - `DDA_MASTER_CHARTER_2027.md` — orientation stratégique, principes et feuille de route; statut non substitutif aux décisions validées.
