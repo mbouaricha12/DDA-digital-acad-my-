@@ -418,3 +418,29 @@ Les deux documents suivants sont ajoutés sur la branche de cette PR, en plus de
 - Les rapports d'octobre et début novembre doivent être rapprochés du registre de risques daté du 21 novembre et des contrôles CI les plus récents.
 
 **Limite du lot 7 :** 10 documents examinés. La revue cumulative est maintenant de 70 documents sur les 110 chemins du snapshot initial; 40 restent à examiner.
+
+
+## 17. Résultats de la revue de contenu — lot 8 (10 documents)
+
+| Document | Statut retenu | Constat à conserver pour les agents |
+|---|---|---|
+| `docs/DDA_LOT_2A_UX_TICKETS_2026-10-17.md` | BACKLOG UX PRÊT À DÉCOUPER — NON EXÉCUTOIRE | Tickets de clarification Access, onboarding, M0.1, Progression et aperçu Premium. Les estimations sont des points de complexité, pas des délais; vérifier les changements déjà livrés avant de recréer des tickets. Aucun paiement/entitlement/sync n'est autorisé par ce lot. |
+| `docs/DDA_MAIN_REMAINING_BUGS_AUDIT_2026-11-16.md` | AUDIT P1 DATÉ — 16 NOVEMBRE | Sur `fb94027`, rapporte 128 E2E passés, CLS desktop Access 0,1806 et transfert Dashboard 1 592 766 octets. Les mesures et findings sont attachés à ce SHA; le transfert a un rapport de correction dédié, le CLS doit être revalidé sur main actuel et en production. |
+| `docs/DDA_MULTI_AGENT_HANDOFF_2026-11-18.md` | PROTOCOLE MULTI-AGENT DATÉ — RÉFÉRENCE DE TRANSITION | Définit lecture préalable, isolation branches/worktrees, ownership, interdictions et preuves. Les owners/branches/SHA sont historiques; `AGENTS.md` et `DDA_AGENT_ROUTING.md` sont désormais les règles communes obligatoires confirmées par le fondateur, ce handoff sert de référence complémentaire. |
+| `docs/DDA_NEW_USER_M0_FRICTION_AUDIT_2026-11-09.md` | AUDIT UX/E2E DATÉ — PARCOURS NOUVEL UTILISATEUR | Rejoue landing → inscription → onboarding → M0.3 sur commit `e86854e`, avec résultats E2E ciblés et constats mobile. Les conclusions UX restent des observations datées; revalider le parcours sur le SHA actuel et appareils réels. |
+| `docs/DDA_PHASE2_UX_CORRECTION_SPECS_2026-10-17.md` | SPÉCIFICATION UX — NON EXÉCUTOIRE EN SOI | Formalise une mission par page, statuts honnêtes, prochaine action et mobile-first; exclut explicitement paiement, Premium serveur, sync, live data et vidéo non produite. Les corrections peuvent être partiellement livrées ailleurs; vérifier avant de les replanifier. |
+| `docs/DDA_PILIER_PRODUITS_DIGITAUX_CURRICULUM_2026-11-14.md` | CURRICULUM PROPOSÉ — AUCUNE INTÉGRATION CODE | Propose 4 modules et 17 leçons, 5 Free et 12 Premium, avec garde-fous anti-promesse de revenus. Le document dit explicitement qu'aucune intégration n'a été faite. Le gating y est présenté comme validé dans son contexte; ne pas modifier les permissions existantes sans décision produit et tests dédiés. |
+| `docs/DDA_PREMIUM_ACTIVATION_CHECKLIST_2026-10-16.md` | CHECKLIST D'ACTIVATION TECHNIQUE / COMMERCIALE — PRÉPARATION | Exige décisions du propriétaire sur offre, prix, identité légale, CGV, confidentialité, Chariow, produit et webhooks; une case exige une preuve environnementale. Les états d'octobre sont datés; utiliser RISK_REGISTER 21 nov. pour le contexte technique plus récent, mais les validations juridiques/commerciales restent des décisions du fondateur. |
+| `docs/DDA_PREMIUM_VALUE_AUDIT_2026-10-15.md` | AUDIT DE VALEUR — APERÇU LOCAL | Décrit six portes de valeur Premium P2, trois livrables et des capacités locales, sans droit serveur ni paiement. Les contenus, outils et indicateurs doivent être vérifiés dans le registre et les assets actuels; ne pas assimiler cet aperçu à une offre active. |
+| `docs/DDA_PRODUCTION_SMOKE_TEST.md` | PROCÉDURE DE TEST PRODUCTION — NON EXÉCUTÉE | Indique explicitement que le smoke test avec deux comptes réels n'a pas été exécuté; les comptes sont fournis manuellement et les contrôles Premium/admin sont SKIP si comptes absents, jamais PASS. Ne pas lancer contre production ni manipuler de credentials sans accord du fondateur et environnement sécurisé. |
+| `docs/DDA_QUICK_SKILLS_DISCOVERY_2026-11-14.md` | RAPPORT DE FONCTIONNALITÉ LIVRÉE — QUICK SKILLS | Décrit quatre Quick Skills reliées à M0.1, M0.2, MBRVM.1 et LAB1; durée estimative pédagogique, pas de statistiques de réussite. Vérifier code, registre de leçons et contrat actuel avant de modifier les destinations. |
+
+### Règles de lecture dérivées de ce lot
+
+- Les protocoles de test en production ne sont pas des instructions d'exécution automatique. Les credentials réels ne doivent jamais être transmis dans le chat, les issues ou les fichiers versionnés.
+- Le curriculum Produits Digitaux est une proposition éditoriale, pas un pilier déjà intégré à l'Academy. Ne pas exposer ses 17 leçons comme disponibles.
+- Les checklists Premium mêlent informations qui nécessitent une décision fondateur (prix, identité légale, offre) et des preuves techniques. Les agents doivent séparer ces deux catégories.
+- Le handoff du 18 novembre ne doit pas concurrencer les règles communes de cette PR; les détails de coordination de mission sont à rafraîchir.
+- Les métriques de performance et tests E2E ne sont valables que pour leur commit et leur environnement.
+
+**Limite du lot 8 :** 10 documents examinés. La revue cumulative est maintenant de 80 documents sur les 110 chemins du snapshot initial; 30 restent à examiner.
