@@ -51,22 +51,33 @@ for (const question of QUESTIONS) {
 
 assert.match(faqSection, /href="faq\/"/, 'the extract must link to the full FAQ page for the remaining questions');
 
-// --- DDA Free / DDA Premium cards ---
-
-const plansBlock = index.match(/<div class="landing-plans plan-rail"[\s\S]*?<\/div>\s*<\/section>/)?.[0] || index.match(/<div class="landing-plans plan-rail"[\s\S]*?<\/div>/)?.[0];
-assert.ok(plansBlock, 'landing must expose the DDA Free / DDA Premium plan cards');
-assert.equal((plansBlock.match(/class="landing-plan-card/g) || []).length, 2, 'exactly two plan cards — Free and Premium, no invented third tier');
-
-assert.match(plansBlock, /aucun paiement actif/i, 'the Premium card must explicitly say no real payment is active');
-assert.doesNotMatch(plansBlock, /<button[^>]*>(?:(?!<\/button>).)*(?:Payer|Souscrire|S'abonner|Acheter)/i, 'the plan cards must never expose a payment action');
-assert.doesNotMatch(plansBlock, /chariow/i, 'the landing must never reference the payment provider directly');
-
-// Premium card content must be drawn from already-built, real product features
-// (dist/academy.html's #membership panel), not invented marketing copy.
+// --- DDA Free / DDA Premium presentation ---
+const freeSection = index.match(/<section class="landing-free"[\s\S]*?<\/section>/)?.[0];
+assert.ok(freeSection, 'landing must expose the Free offer anchor');
+assert.match(freeSection, /Commencer gratuitement/);
+assert.doesNotMatch(freeSection, /DDA Premium/, 'the Premium presentation must no longer be buried inside the Free section');
+const premiumSection = index.match(/<section class="landing-premium-offer"[\s\S]*?<\/section>/)?.[0];
+assert.ok(premiumSection, 'landing must expose a standalone Premium section');
+assert.match(premiumSection, /id="landing-premium"/);
+assert.match(premiumSection, /15 000 FCFA \/ mois/);
+assert.match(premiumSection, /Découvrir Premium/);
+assert.match(premiumSection, /href="academy\.html#membership"/, 'Premium CTA must lead to the existing Membership view');
+assert.match(premiumSection, /paiement Premium n’est pas actif/i);
+assert.match(premiumSection, /LAB4/);
+assert.match(premiumSection, /Capstone/);
+assert.match(premiumSection, /Risk Plan Lab/);
+assert.match(premiumSection, /Controlled Decision/);
+assert.match(premiumSection, /bot de trading[\s\S]*?n’est inclus/i);
+assert.match(premiumSection, /indicateurs automatiques ou en temps réel ne sont pas présentés comme intégrés/i);
+assert.doesNotMatch(premiumSection, /<button[^>]*>(?:(?!<\/button>).)*(?:Payer|Souscrire|S’abonner|Acheter)/i, 'the landing must not expose a payment action');
+assert.doesNotMatch(premiumSection, /chariow/i, 'the landing must never reference the payment provider directly');
+const premiumCss = fs.readFileSync(path.join(root, 'dist', 'landing-premium.css'), 'utf8');
+assert.match(premiumCss, /@media\(max-width:900px\)/, 'Premium cards must reflow for tablet widths');
+assert.match(premiumCss, /@media\(max-width:620px\)/, 'Premium cards and CTA must remain usable on mobile');
+// Premium claims must correspond to real features in the existing Academy.
 const academy = fs.readFileSync(path.join(root, 'dist', 'academy.html'), 'utf8');
 for (const feature of ['Le risque avant l’entrée', 'L’anatomie d’un trade contrôlé', 'Risk Plan Lab', 'Controlled Decision']) {
-  assert.ok(academy.includes(feature), `"${feature}" must be a real, already-built feature in dist/academy.html for the landing to reference it`);
-  assert.ok(plansBlock.includes(feature), `the Premium card must mention the real feature "${feature}"`);
+  assert.ok(academy.includes(feature), `"${feature}" must exist in the current Academy before the landing references it`);
+  assert.ok(premiumSection.includes(feature), `Premium landing must describe the existing "${feature}"`);
 }
-
 console.log('RESULT: Landing FAQ extract and DDA Free/Premium offer cards contract passed');

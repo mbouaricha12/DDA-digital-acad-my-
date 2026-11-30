@@ -1473,7 +1473,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
 
   console.log('\n-- L. Landing — Private Alpha acquisition readiness --');
 
-  await test('#landing demonstrates the real product (demo/steps/plans/guardrails) with no fabricated numbers', async () => {
+  await test('#landing demonstrates the real product (demo/steps/offers/guardrails) with no fabricated numbers', async () => {
     const context = await freshContext(browser);
     const page = await context.newPage();
     await page.goto(`${BASE}/#landing`);
@@ -1482,14 +1482,16 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
       demo: document.querySelectorAll('.landing-demo-grid article').length,
       problem: document.querySelectorAll('.landing-problem-list li').length,
       steps: document.querySelectorAll('.landing-steps-list li').length,
-      plans: document.querySelectorAll('.landing-plan-card').length,
+      freeOffers: document.querySelectorAll('#landing > .landing-free').length,
+      premiumOffers: document.querySelectorAll('#landing > .landing-premium-offer').length,
       guardrails: document.querySelectorAll('.landing-guardrail-list li').length,
       finalCtaView: document.querySelector('.landing-final-cta [data-view]')?.dataset?.view
     }));
     assert.ok(counts.demo >= 3, 'product demonstration must list several real screens');
     assert.ok(counts.problem >= 3, 'problem section must name concrete pain points');
     assert.ok(counts.steps >= 3 && counts.steps <= 5, 'how-it-works must stay to 3-5 steps per the mandate');
-    assert.equal(counts.plans, 2, 'exactly Free and Premium, no invented third tier');
+    assert.equal(counts.freeOffers, 1, 'the landing must expose exactly one DDA Free offer');
+    assert.equal(counts.premiumOffers, 1, 'the landing must expose exactly one DDA Premium offer');
     assert.ok(counts.guardrails >= 3, 'trust section must state concrete guardrails');
     assert.equal(counts.finalCtaView, 'access', 'closing CTA must lead to the real signup entry point');
 
@@ -1948,7 +1950,12 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
 
     await page.evaluate(() => window.scrollTo({ top: 960, behavior: 'instant' }));
     await waitForPageState(page, () => window.scrollY === 960, { description: 'scroll settled back at 960 after the instant jump' });
-    await page.waitForTimeout(40);
+    await page.waitForFunction(() => {
+      const cta = document.querySelector('.landing-mobile-cta');
+      return document.body.classList.contains('landing-has-scrolled')
+        && !document.body.classList.contains('landing-cta-covering-content')
+        && cta && getComputedStyle(cta).visibility === 'visible';
+    }, null, { timeout: 5000 });
     assert.equal(await page.locator('.landing-mobile-cta').isVisible(), true, 'CTA should be visible once a safe interval follows the hero');
     await page.locator('[data-funnel-section="free"]').scrollIntoViewIfNeeded();
     await page.waitForTimeout(80);
