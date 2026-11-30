@@ -499,3 +499,29 @@ Les deux documents suivants sont ajoutés sur la branche de cette PR, en plus de
 - Le monitoring et les alertes sont des fonctions de disponibilité opérationnelle, pas une preuve que les secrets Resend ou les destinataires sont configurés correctement.
 
 **Limite du lot 10 :** 8 nouveaux documents classés et 2 registres canoniques revérifiés. Certains documents cités dans les lots précédents ont été relus pour confirmer les dépendances; ils ne sont pas recomptés.
+
+
+## 20. Résultats de la revue de contenu — lot 11 (8 nouveaux documents + 2 recoupements)
+
+| Document | Statut retenu | Constat à conserver pour les agents |
+|---|---|---|
+| `DDA_MASTER_BUILD_REGISTER.md` | REGISTRE MAÎTRE HISTORIQUE VOLUMINEUX — CONSULTATION CIBLÉE OBLIGATOIRE | Fichier d'environ 150 Ko, repris depuis le prototype V10 et mis à jour par tranches jusqu'à octobre. Il contient un historique d'intégration et des états successifs, pas un statut unique et immuable. Ne jamais le charger intégralement par défaut; rechercher la section et les dates pertinentes, puis confronter au code, à `docs/EXECUTION_LOG.md`, `docs/RISK_REGISTER.md` et au SHA courant. La lecture effectuée ici est un échantillonnage du début, pas une revue ligne par ligne du registre complet. |
+| `docs/dda-surface-audit-matrix.md` | MATRICE UX / SURFACES DATÉE — OCTOBRE | Répertorie missions, redondances, priorités et invariants à préserver sur les vues. Sert de grille de contrôle, mais ses priorités et constats de branche `chore/p3-reconciliation` sont datés; vérifier les surfaces et contrats actuels avant de créer des tickets. |
+| `experiments/CDCP_OS_1_0_ALIGNEMENT.md` | ANALYSE D'ALIGNEMENT HISTORIQUE — CAHIER PARTIELLEMENT TRONQUÉ | Classe le cahier OS comme conforme sous conditions et signale des portions tronquées ainsi que des décisions directionnelles non résolues. Les affirmations d'un prototype 100 % local datent de septembre; ne pas reconstituer les sections tronquées ni appliquer les anciens statuts de runtime. |
+| `experiments/M1_1_BUILD_NOTES.md` | NOTES DE CONSTRUCTION EXPÉRIMENTALE — M1.1 INTÉGRÉE DEPUIS | Décrit la construction isolée de M1.1 et les critères pédagogiques. La section « integration gate » et le plan d'intégration sont historiques; `experiments/M1_1_INTEGRATION_STATUS.md` confirme que M1.1/M1.2 ont ensuite été intégrées et que l'ancien mécanisme bridge a été supprimé. |
+| `experiments/M1_1_INTEGRATION_STATUS.md` | NOTE DE STATUT EXPÉRIMENTALE — EXPLICITEMENT SUPERSEDÉE | Indique que M1.1/M1.2 ont été fusionnées puis restructurées en vues dédiées, avec tests runtime; l'ancien mécanisme bridge est conservé uniquement pour historique. Le code courant et les tests restent la preuve finale; ne pas réintroduire `location.reload` ou l'ancien bridge. |
+| `plan.md` | PLAN D'EXÉCUTION FREE → PREMIUM — BASE PROTOTYPE HISTORIQUE | Décrit une architecture statique/localStorage et un backend non configuré, état dépassé par les audits de novembre. Ses principes de progression par inventaire, honnêteté des statuts et absence de paiement sans autorisation restent utiles; son plan et sa description technique doivent être considérés comme historiques. |
+| `reports/DDA_RAPPORT_CONTINUITE_ALIGNEMENT_CAHIER_2026-11-09.md` | RAPPORT DE PILOTAGE DATÉ — 9 NOVEMBRE | Reprend vision six piliers, faits produit et priorités Free, mais ses états BFF/Premium/IA/Terminal sont datés et certains ont évolué au 21 nov. La North Star est explicitement candidate, non KPI contractuel. Confronter ses recommandations au registre de risques et aux décisions récentes. |
+| `DDA_PRELAUNCH_AUDIT_2026-10-14.md` | AUDIT PRÉ-LANCEMENT SUR PR #101 — BRANCHE CANDIDATE | Déclare la branche candidate techniquement validée mais production en retard sur main de l'époque; les tests, Pages et URLs sont liés à octobre. Vérifier l'état final de PR #101 et les déploiements ultérieurs avant de reprendre une action. |
+| `DDA_PREMIUM_FINISH_HANDOVER_2026-09-27.md` | HANDOFF VISUEL HISTORIQUE — LANDING | Décrit une passe de finition visuelle, ses animations, responsive et tests sur branche de septembre. Les composants et comportements doivent être confirmés dans les fichiers actuels; ce handoff n'autorise pas une refonte ni ne décrit les capacités Premium actuelles. |
+| `DDA_PLATFORM_COMPLETE_AUDIT_FOR_CLAUDE_2026-10-20.md` | RECROISEMENT — AUDIT D'OCTOBRE DÉJÀ CLASSÉ AU LOT 4 | Même rapport d'audit du 20 octobre, déjà classé au lot 4. Ses 58 tests et limites Chariow/Supabase sont historiques; aucun nouveau document n'est compté ici. |
+
+### Règles de lecture dérivées de ce lot
+
+- Le Master Build Register est un journal de build massif, pas un contrat prioritaire pour chaque agent. Utiliser des recherches ciblées, jamais un chargement complet par défaut.
+- Les fichiers sous `experiments/` gardent la trace de prototypes et gates historiques. Vérifier leur propre statut « merged/superseded » et ne pas réintroduire des mécanismes abandonnés.
+- Les plans et audits de septembre/octobre doivent être rapprochés des rapports de novembre; un statut technique ancien ne peut pas l'emporter sur une preuve actuelle.
+- Les matrices UX donnent une grille de lecture, non une autorisation de modifier routes, permissions ou contenu.
+- Les cahiers des charges tronqués restent incomplets; ne jamais inventer les parties manquantes.
+
+**Limite du lot 11 :** 8 nouveaux documents classés et 2 recoupements. Le Master Build Register a été examiné par échantillonnage, pas intégralement; sa consultation ciblée reste obligatoire pour toute mission qui en dépend.
