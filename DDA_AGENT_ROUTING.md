@@ -22,8 +22,8 @@ Avant toute modification, l'agent annonce : mission, SHA réel de base, branche 
 ## 2. Parcours par mission
 
 ### A. Chef de projet / architecte / intégrateur
-**Lire :** `DDA_MASTER_CHARTER_2027.md`, `DDA_MASTER_SPEC_AUDIT_2026-11-10.md`, `DDA_STRUCTURE_GUARDRAILS.md`, `docs/DDA_MULTI_AGENT_HANDOFF_2026-11-18.md`, `DDA_EXECUTION_BACKLOG_2026-12_2027-02.md`, `DDA_WORK_LOG.md`, `DDA_DECISION_LOG.md`.  
-**Consulter si besoin :** `DDA_PRODUCT_MASTER_BLUEPRINT_V2.md`, `DDA_MASTER_BUILD_REGISTER.md`, rapports spécialisés des lots actifs.  
+**Lire :** `docs/PROJECT_STATUS.md`, `docs/DECISION_LOG.md`, `docs/EXECUTION_LOG.md`, `docs/RISK_REGISTER.md`, `DDA_MASTER_SPEC_AUDIT_2026-11-10.md`, `DDA_STRUCTURE_GUARDRAILS.md`, `docs/DDA_MULTI_AGENT_HANDOFF_2026-11-18.md`.  
+**Consulter si besoin :** `DDA_PRODUCT_MASTER_BLUEPRINT_V2.md`, `DDA_MASTER_BUILD_REGISTER.md`, `DDA_LAUNCH_CLARITY_AND_COMMERCIAL_SCOPE.md`, rapports spécialisés des lots actifs.  
 **Sortie :** plan séquencé, dépendances, conflits, owners, critères d'acceptation et état de reprise.  
 **Interdit :** trancher une décision produit/commerciale non approuvée.
 
@@ -57,13 +57,13 @@ Avant toute modification, l'agent annonce : mission, SHA réel de base, branche 
 **Interdit :** afficher des données synthétiques comme live, contourner les licences ou activer l'exécution d'ordres.
 
 ### G. DDA AI / IA pédagogique
-**Lire :** `docs/DDA_AI_ACTIVATION_PROCEDURE_2026-11-14.md`, `DDA_MASTER_CHARTER_2027.md`, `DDA_SECURITY_PII_HARDENING_2026-09-27.md`.  
+**Lire :** `docs/DDA_AI_ACTIVATION_PROCEDURE_2026-11-14.md`, `DDA_SECURITY_PII_HARDENING_2026-09-27.md`, `docs/PROJECT_STATUS.md`, `docs/DECISION_LOG.md`.  
 **Consulter :** contrats BFF, politique de quotas, coûts, confidentialité, audit pré-lancement.  
 **Inspecter :** adapter IA, prompt système, rate-limit, configuration fournisseur et tests.  
 **Interdit :** prédictions, signaux, recommandations de trades personnalisées, promesses de rendement, clé fournisseur côté client.
 
 ### H. QA / tests / release / déploiement
-**Lire :** `docs/PROJECT_STATUS.md`, `docs/DDA_AUDIT_COMPLET_PRE_LANCEMENT_2026-11-16.md`, `docs/DDA_PRODUCTION_SMOKE_TEST.md`, `docs/DDA_STAGING_VALIDATION_DOSSIER_2026-11-14.md`, `docs/DDA_LAUNCH_OPERATIONAL_CHECKLIST_2026-11-14.md`, `DDA_RELEASE_CHECKLIST.md`.  
+**Lire :** `docs/PROJECT_STATUS.md`, `docs/DDA_AUDIT_COMPLET_PRE_LANCEMENT_2026-11-16.md`, `docs/DDA_PRODUCTION_SMOKE_TEST.md`, `docs/DDA_STAGING_VALIDATION_DOSSIER_2026-11-14.md`, `docs/DDA_LAUNCH_OPERATIONAL_CHECKLIST_2026-11-14.md`, `docs/DDA_PRODUCTION_SMOKE_TEST.md`, `docs/RISK_REGISTER.md`.  
 **Consulter :** baseline de couverture, audit de surface, rapports de lancement et workflows CI.  
 **Inspecter :** tests actuels du commit, workflows GitHub Actions, statut de déploiement, URL officielle et captures.  
 **Interdit :** déclarer livré sur la base d'une preview, d'un test ancien ou du seul code présent; aucun déploiement sans approbation.
@@ -101,3 +101,8 @@ Avant toute modification, l'agent annonce : mission, SHA réel de base, branche 
 ## 5. Mise à jour du routage
 
 Ajouter une référence à un document uniquement après avoir confirmé son existence sur la branche cible et lu son contenu pertinent. Toute modification de ce routage doit être relue par l'intégrateur et proposée dans une PR documentaire.
+
+
+## Références non présentes sur main
+
+Les documents `DDA_MASTER_CHARTER_2027.md`, `DDA_WORK_LOG.md`, `DDA_DECISION_LOG.md`, `DDA_RELEASE_CHECKLIST.md` et `DDA_EXECUTION_BACKLOG_2026-12_2027-02.md` sont proposés dans la PR #315, mais ne sont pas présents sur `main` au moment de cette révision. Ne pas les considérer comme disponibles ni les exiger avant fusion et contrôle de cette PR. Les registres canoniques actuellement présents sont ceux sous `docs/`.
