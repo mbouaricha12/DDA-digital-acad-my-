@@ -286,3 +286,30 @@ Les deux documents suivants sont ajoutés sur la branche de cette PR, en plus de
 - Le cadrage Terminal du 25 septembre conserve les anciens labels Découverte/Standard/Pro; les agents doivent vérifier la nomenclature produit décidée ultérieurement avant de toucher aux textes ou permissions.
 
 **Limite du lot 2 :** 10 documents examinés. Les conclusions sont celles des textes récupérés sur la branche de cette PR; elles ne remplacent pas une vérification runtime, une revue juridique ou une décision du fondateur.
+
+
+## 12. Résultats de la revue de contenu — lot 3 (10 documents)
+
+| Document | Statut retenu | Constat à conserver pour les agents |
+|---|---|---|
+| `DDA_AUTHENTICATION_RELIABILITY_AUDIT.md` | AUDIT DE FIABILITÉ DATÉ — 7 nov. 2026 | Analyse sur branche/commit `fix/auth-login-error-classification` / `a3928c5`. La cause décrite est la réduction de toutes les erreurs GoTrue à un 401 « mot de passe incorrect », masquant notamment l'e-mail non confirmé et les erreurs fournisseur. Vérifier le correctif réellement présent dans la branche courante et les tests avant de réutiliser ce diagnostic. |
+| `DDA_SECURITY_PII_HARDENING_2026-09-27.md` | AUDIT HISTORIQUE — PROTOTYPE LOCAL | Base de septembre : SPA statique, localStorage v4, analytics optionnel, pas de backend. Les protections PII et formulaires décrites sont attachées à ce périmètre et à une PR/CI/publication alors à confirmer; ne pas utiliser ce document pour décrire seul la sécurité du BFF actuel. |
+| `DDA_RLS_AUTOMATED_AUDIT_2026-09-28.md` | RÉFÉRENCE DE CONTRÔLE STATIQUE / DISTANT | Décrit le contrôle CI des tables, RLS et privilèges anon, ainsi que la limite importante : la présence syntaxique d'une policy ne prouve pas la qualité de `USING`/`WITH CHECK`. Le contrôle distant dépend du secret `SUPABASE_DB_URL`; sans lui, seul le contrôle statique s'exécute. |
+| `DDA_P3_RLS_OWNERSHIP_TESTS_2026-09-28.md` | PREUVE DE TEST DATÉE / PÉRIMÈTRE P3 INITIAL | Tests négatifs entre deux identités sur `dda_profiles` et `dda_sessions`, résultat PASS, mais les tables métier P3.1 n'étaient pas encore créées. Ne pas généraliser ce test à toutes les tables actuelles. |
+| `DDA_P3_IDENTITY_SESSION_API_2026-09-27.md` | CONTRAT DE CONCEPTION HISTORIQUE | Décrit la session opaque, cookies, CSRF et ownership serveur comme cible; le document dit explicitement qu'il ne crée aucune route, compte, base ou cookie. Vérifier le code BFF actuel avant de reprendre les détails ou durées. |
+| `DDA_P3_DATA_CONTRACT_OWNERSHIP_2026-09-27.md` | CONTRAT D'ARCHITECTURE HISTORIQUE | Énonce les invariants d'ownership (owner_id, timestamps, entitlements et preuves côté serveur) depuis le modèle local v4. La règle de navigateur non fiable reste pertinente, mais le statut « aucun backend activé » est dépassé par les audits ultérieurs. |
+| `DDA_P3_INFRASTRUCTURE_DECISION_2026-09-27.md` | RECOMMANDATION D'INFRASTRUCTURE DATÉE | Supabase Auth/Postgres derrière BFF est une recommandation conditionnelle, non une certification juridique ni une preuve d'environnement actuel. Les décisions de région, conservation, suppression, DPA et transfert restent à vérifier avec les documents et configurations récents. |
+| `DDA_P3_SUPABASE_BOOTSTRAP_2026-09-28.md` | ÉTAT INITIAL SUPABASE — HISTORIQUE | Décrit le projet P3 initial, deux tables, RLS et migrations, mais indique BFF non déployé et tables métier absentes à cette date. Ne pas confondre cet environnement/projet initial avec la configuration Supabase et les migrations mentionnées dans les registres de novembre. |
+| `docs/DDA_SERVER_FOUNDATION_AUDIT_2026-10-15.md` | AUDIT DE FONDATION SERVEUR DATÉ | Décrit BFF, sessions, BillingStore, Chariow et tests sur une tranche donnée; précise qu'aucun paiement réel ni activation commerciale n'était alors simulé. Les limites d'octobre sont dépassées sur certains points par le registre du 21 nov., sans que cela prouve la disponibilité commerciale actuelle. |
+| `docs/DDA_ADMIN_OWNER_BOOTSTRAP.md` | PROCÉDURE MANUELLE + EXÉCUTION DÉCLARÉE AU 21 nov. | Le document déclare le rôle `owner` attribué au compte fondateur et le back-office accessible en production; la procédure initiale et certains prérequis de la section historique sont obsolètes. Ne jamais réexécuter l'insertion SQL ou exposer l'opération via le navigateur; vérifier le rôle courant avant toute intervention. |
+
+### Règles de lecture dérivées de ce lot
+
+- Les documents P3 de septembre décrivent une architecture cible ou un bootstrap initial; plusieurs affirmations « backend non activé », « pas de tables métier » et « BFF non déployé » ne décrivent plus l'état de novembre.
+- Les invariants de sécurité restent pertinents comme principes (serveur autorité, ownership dérivé de la session, entitlements non contrôlés par le navigateur), mais les détails d'implémentation et de configuration doivent être vérifiés dans le code et les migrations courants.
+- Les résultats RLS de septembre ne couvrent que les tables et identités explicitement testées. Exiger les tests négatifs et l'audit adaptés aux nouvelles tables, memberships, entitlements, contenus et données d'administration.
+- Les contrôles RLS statiques et distants sont complémentaires. Un audit statique vert ne prouve ni l'état de la base distante ni la justesse métier de chaque policy.
+- Le document de bootstrap `owner` comporte des sections historiques en tension avec son statut d'exécution du 21 nov. : ne pas suivre les anciens prérequis qui disent que les secrets ou le rôle n'existent pas sans vérifier l'environnement actuel.
+- Les identifiants de projet, noms de comptes, URLs et configurations des rapports historiques sont des données de contexte sensibles/opérationnelles; ne pas les recopier dans de nouveaux prompts ou rapports publics.
+
+**Limite du lot 3 :** 10 documents examinés. Ce lot ne constitue pas un audit de sécurité actuel; il sert à empêcher les agents de prendre des rapports historiques pour une preuve de l'état courant.
