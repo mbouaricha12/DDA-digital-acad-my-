@@ -55,7 +55,7 @@ Un document peut être utile dans plusieurs domaines; son statut peut évoluer. 
 | `DDA_MASTER_BUILD_REGISTER.md` | HISTORIQUE / registre de construction | Mémoire produit volumineuse et traçabilité | Ne pas la charger entière par défaut; notes correctives internes; pas une source runtime |
 | `DDA_STRUCTURE_GUARDRAILS.md` | RÉFÉRENCE SPÉCIALISÉE | Invariants structurels et UX | Confirmer les contrats correspondants dans le code |
 | `DDA_PRODUCT_MASTER_BLUEPRINT_V2.md` | RÉFÉRENCE DE CONCEPTION DATÉE | Vision et architecture cible | Plusieurs états techniques sont dépassés par les audits de novembre |
-| `DDA_MASTER_SPEC_AUDIT_2026-11-10.md` | ÉTAT DATÉ | Audit de spécification et verdict Free/Premium | Ne pas utiliser seul pour l'état courant |
+| `DDA_MASTER_CHARTER_2027.md` | ORIENTATION STRATÉGIQUE | Vision et principes 2027 | Ne remplace ni les décisions validées ni les preuves techniques |\n| `DDA_EXECUTION_BACKLOG_2026-12_2027-02.md` | BACKLOG PROPOSÉ | Lots et dépendances décembre 2026–février 2027 | Ne déclenche pas automatiquement les travaux |\n| `DDA_MASTER_SPEC_AUDIT_2026-11-10.md` | ÉTAT DATÉ | Audit de spécification et verdict Free/Premium | Ne pas utiliser seul pour l'état courant |
 | `DDA_STABILISATION_ADDENDUM_2026-11-11.md` | À VÉRIFIER | Addendum de stabilisation | Vérifier portée et SHA |
 | `AGENTS.md` | INSTRUCTIONS AGENT | Règles de travail | Doit rester court et pointer vers cet index et le routage |
 
@@ -64,7 +64,7 @@ Un document peut être utile dans plusieurs domaines; son statut peut évoluer. 
 Les regroupements ci-dessous servent au routage; ils ne déclarent pas que tous les documents sont approuvés.
 
 ### Produit, vision, architecture et gouvernance
-`DDA_Cahier_des_Charges_Produit_OS_V1.md`, `DDA_Instruction_Finale_Agent_Unique_V1.md`, `DDA_PRODUCT_MASTER_BLUEPRINT_V2.md`, `DDA_MASTER_BUILD_REGISTER.md`, `DDA_MASTER_SPEC_AUDIT_2026-11-10.md`, `DDA_LAUNCH_CLARITY_AND_COMMERCIAL_SCOPE.md`, `DDA_STRUCTURE_GUARDRAILS.md`, `DDA_ROUTE_MAP.md`, `DDA_HANDOVER_BRIEF-1.md`, `docs/DDA_TRANCHE0_NETTOYAGE_CONFIANCE_ORIENTATION_2026-11-12.md`, `docs/DDA_REGISTRE_REPRISE_OPERATIONNELLE_2026-11-09.md`, `docs/DDA_MULTI_AGENT_HANDOFF_2026-11-18.md`.
+`DDA_MASTER_CHARTER_2027.md`, `DDA_EXECUTION_BACKLOG_2026-12_2027-02.md`, `DDA_Cahier_des_Charges_Produit_OS_V1.md`, `DDA_Instruction_Finale_Agent_Unique_V1.md`, `DDA_PRODUCT_MASTER_BLUEPRINT_V2.md`, `DDA_MASTER_BUILD_REGISTER.md`, `DDA_MASTER_SPEC_AUDIT_2026-11-10.md`, `DDA_LAUNCH_CLARITY_AND_COMMERCIAL_SCOPE.md`, `DDA_STRUCTURE_GUARDRAILS.md`, `DDA_ROUTE_MAP.md`, `DDA_HANDOVER_BRIEF-1.md`, `docs/DDA_TRANCHE0_NETTOYAGE_CONFIANCE_ORIENTATION_2026-11-12.md`, `docs/DDA_REGISTRE_REPRISE_OPERATIONNELLE_2026-11-09.md`, `docs/DDA_MULTI_AGENT_HANDOFF_2026-11-18.md`.
 
 ### Academy, curriculum, Learning, Labs et expérience apprenant
 `DDA_LAB_PEDAGOGICAL_REBUILD_AUDIT.md`, `DDA_P1_DASHBOARD_METRICS_REPORT.md`, `DDA_INFORMATION_ARCHITECTURE_AUDIT.md`, `DDA_INFORMATION_ARCHITECTURE_TARGET.md`, `DDA_NEXT_PRIORITY_INSTRUCTIONS.md`, `docs/DDA_PILIER_PRODUITS_DIGITAUX_CURRICULUM_2026-11-14.md`, `docs/DDA_TRADING_LAB_SPEC_2026-11-14.md`, `docs/DDA_NEW_USER_M0_FRICTION_AUDIT_2026-11-09.md`, `docs/DDA_LAB_STAGING_VALIDATION_2026-11-13.md`, `docs/DDA_USER_FEEDBACK_EVOLUTION_PLAN_2026-10-17.md`, `docs/PHASE_FORMATEUR_STATISTIQUES_AUDIT_2026-11-10.md`.
@@ -109,7 +109,7 @@ Toute modification de cet index doit :
 5. conserver les documents historiques et leur traçabilité;
 6. mettre à jour les parcours agent si la mission change.
 
-**Références externes à main :** la PR #315 propose un charter, un work log, un journal de décisions, une checklist release et un backlog 2026-12/2027-02. Ces fichiers ne sont pas dans l'arbre `main` inventorié; ils ne doivent pas être présentés comme disponibles tant que la PR n'est pas fusionnée et contrôlée.
+**Références consolidées dans cette proposition :** le Master Charter 2027 et le backlog décembre 2026–février 2027 de la PR #315 sont repris ici après harmonisation. Les propositions de journal de travail, journal de décisions racine et checklist release séparée ne sont pas reprises : les registres canoniques existent déjà sous `docs/` et doivent éviter les doublons.
 
 **Limite de cette version :** l'inventaire de chemins est exhaustif pour les 110 fichiers Markdown trouvés sur `main` au 30 novembre 2026. La lecture ciblée des documents de référence a commencé, mais la revue intégrale, ligne par ligne, des 110 contenus et la validation finale de chaque statut restent à effectuer. Les catégories de domaines sont un routage initial, pas une classification finale de tous les fichiers.
 
@@ -228,3 +228,10 @@ Liste des 110 chemins détectés par l'arbre Git récursif. Cette liste certifie
 - `experiments/M1_1_INTEGRATION_STATUS.md`
 - `plan.md`
 - `reports/DDA_RAPPORT_CONTINUITE_ALIGNEMENT_CAHIER_2026-11-09.md`
+
+
+## 10. Documents ajoutés par la proposition documentaire
+
+Les deux documents suivants sont ajoutés sur la branche de cette PR, en plus de l'inventaire historique des 110 chemins de `main` :
+- `DDA_MASTER_CHARTER_2027.md` — orientation stratégique, principes et feuille de route; statut non substitutif aux décisions validées.
+- `DDA_EXECUTION_BACKLOG_2026-12_2027-02.md` — lots et critères d'acceptation proposés; chaque lot reste soumis à priorisation et autorisation.
