@@ -470,3 +470,32 @@ Les deux documents suivants sont ajoutés sur la branche de cette PR, en plus de
 - Les états de branches et de PR contenus dans les rapports doivent être rafraîchis via GitHub avant de reprendre une mission.
 
 **Limite du lot 9 :** 10 documents examinés. La revue cumulative est maintenant de 90 documents sur les 110 chemins du snapshot initial; 20 restent à examiner.
+
+
+## 19. Résultats de la revue de contenu — lot 10 (8 nouveaux documents + 2 registres revérifiés)
+
+| Document | Statut retenu | Constat à conserver pour les agents |
+|---|---|---|
+| `docs/DDA_USER_FEEDBACK_EVOLUTION_PLAN_2026-10-17.md` | PLAN DE RECHERCHE UTILISATEUR — HYPOTHÈSES, PAS DE DONNÉES RÉELLES | Propose un pilote de 5–8 apprenants et des questions d'observation; le document précise qu'aucun feedback réel n'est inventé. Les irritants sont des hypothèses à tester, pas des verbatims ou des résultats d'étude. |
+| `docs/DDA_UX_PASS2_AUDIT.md` | AUDIT UX / CORRECTIONS DÉCLARÉES — BASE À REVALIDER | Rapporte des corrections Market Intelligence, Fil de maîtrise et Practice Terminal. Vérifier présence dans le code courant et tests avant de considérer le travail livré sur production; les limites de densité mobile restent une piste, pas un mandat automatique. |
+| `docs/DDA_UX_TRANSFORMATION_AUDIT_2026-11-10.md` | AUDIT UX TRANSVERSAL DATÉ — 10 NOVEMBRE | Décrit une base exploitable et des frictions éditoriales/hiérarchiques; ses mesures et constats sont attachés aux écrans, routes et commit observés. Refaire une passe visuelle sur le build courant avant de créer des tickets ou modifier des surfaces. |
+| `docs/DDA_VIDEO_COVERAGE_PLAN_2026-11-13.md` | INVENTAIRE VIDÉO DATÉ — 2/9 LEÇONS COUVERTES À CETTE DATE | Déclare deux vidéos réelles liées à M0.2/M0.3 et six autres dans Ressources; les autres leçons n'ont pas de vidéo liée. Vérifier `VIDEO_REGISTRY`, URLs, droits et lecture avant d'annoncer la couverture actuelle; ne jamais inventer d'ID. |
+| `docs/DDA_VIDEO_SCRIPTS_V1_2026-10-16.md` | SCRIPTS DE PRODUCTION — AUCUNE VIDÉO PRODUITE PAR LE DOCUMENT | Fournit narration et structure de scripts pédagogiques, avec garde-fous anti-signaux et anti-promesses. Un script n'est ni un asset vidéo ni une preuve de publication; conserver la séquence guidée tant que fichier, sous-titres et hébergement ne sont pas vérifiés. |
+| `docs/P3_RECONCILIATION_MATRIX.md` | MATRICE D'ARCHITECTURE HISTORIQUE — SEPTEMBRE | Décrit le modèle P3 et les migrations 0001–0007 comme séquence de conception/reconciliation, et dit explicitement qu'aucune connexion/migration distante n'est autorisée par ce document. Les statuts « API pending » et « migration non autorisée » sont dépassés ou à requalifier selon les rapports du 21 nov. et l'état Supabase actuel; préserver les principes ownership/RLS. |
+| `docs/PHASE_FORMATEUR_STATISTIQUES_AUDIT_2026-11-10.md` | AUDIT DE FONDATION — RÔLES FORMATEUR ET ANALYTICS NON ACTIFS | Les rôles Instructor/Expert, workflow auteur/revue/publication, cohortes et agrégations pédagogiques ne sont pas démontrés. Ne pas afficher de tableau de bord formateur, score global ou statistiques de cohorte comme capacités actives; tout développement nécessite une décision de périmètre, un modèle de rôles et une revue de confidentialité. |
+| `docs/PRODUCTION_AVAILABILITY_ALERTS.md` | PROCÉDURE DE MONITORING / ALERTING — CONFIGURATION À VÉRIFIER | Décrit un workflow qui contrôle le site/BFF toutes les 15 minutes et envoie une alerte via Resend si les secrets requis sont configurés. Ne pas recopier de secrets ni supposer que l'alerte est opérationnelle sans vérifier le workflow, les secrets présents et un test contrôlé. |
+
+### Registres canoniques revérifiés (déjà classés au lot 2)
+
+- `docs/DECISION_LOG.md` : D-001 à D-007 contiennent des recommandations et des décisions datées; D-003 bloque l'annonce d'un Premium actif, D-005 exige des preuves de livraison, D-007 est un constat historique M1 dépassé par la correction R-04 du registre de risques. Ne pas traiter chaque ligne comme une décision commerciale actuelle.
+- `docs/EXECUTION_LOG.md` : journal append-only contenant des preuves et des états de branche/PR attachés à leurs dates et SHA. Ajouter une nouvelle entrée plutôt que réécrire l'historique; comparer les preuves au commit courant.
+
+### Règles de lecture dérivées de ce lot
+
+- Les retours utilisateurs potentiels ne sont pas des données de recherche. Toute décision UX fondée sur l'usage doit attendre des observations réelles et anonymisées.
+- Les vidéos doivent être gérées avec un inventaire séparant script, fichier produit, URL publiée, vidéo liée à une leçon et vidéo disponible dans Ressources.
+- Les documents P3 historiques doivent être lus avec les rapports de novembre; ne pas appliquer leurs anciennes affirmations d'API « pending » sans vérifier la base et le BFF actuels.
+- Les rôles formateur/expert et statistiques de cohorte restent un chantier futur; ne pas déduire leur existence de pages publiques ou de concepts dans les cahiers des charges.
+- Le monitoring et les alertes sont des fonctions de disponibilité opérationnelle, pas une preuve que les secrets Resend ou les destinataires sont configurés correctement.
+
+**Limite du lot 10 :** 8 nouveaux documents classés et 2 registres canoniques revérifiés. Certains documents cités dans les lots précédents ont été relus pour confirmer les dépendances; ils ne sont pas recomptés.
