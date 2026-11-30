@@ -22,7 +22,7 @@ Avant toute modification, l'agent annonce : mission, SHA réel de base, branche 
 ## 2. Parcours par mission
 
 ### A. Chef de projet / architecte / intégrateur
-**Lire :** `docs/PROJECT_STATUS.md`, `docs/DECISION_LOG.md`, `docs/EXECUTION_LOG.md`, `docs/RISK_REGISTER.md`, `DDA_MASTER_SPEC_AUDIT_2026-11-10.md`, `DDA_STRUCTURE_GUARDRAILS.md`, `docs/DDA_MULTI_AGENT_HANDOFF_2026-11-18.md`.  
+**Lire :** `docs/PROJECT_STATUS.md`, `docs/DECISION_LOG.md`, `docs/EXECUTION_LOG.md`, `docs/RISK_REGISTER.md`, `DDA_MASTER_CHARTER_2027.md`, `DDA_EXECUTION_BACKLOG_2026-12_2027-02.md`, `DDA_MASTER_SPEC_AUDIT_2026-11-10.md`, `DDA_STRUCTURE_GUARDRAILS.md`, `docs/DDA_MULTI_AGENT_HANDOFF_2026-11-18.md`.  
 **Consulter si besoin :** `DDA_PRODUCT_MASTER_BLUEPRINT_V2.md`, `DDA_MASTER_BUILD_REGISTER.md`, `DDA_LAUNCH_CLARITY_AND_COMMERCIAL_SCOPE.md`, rapports spécialisés des lots actifs.  
 **Sortie :** plan séquencé, dépendances, conflits, owners, critères d'acceptation et état de reprise.  
 **Interdit :** trancher une décision produit/commerciale non approuvée.
@@ -103,6 +103,6 @@ Avant toute modification, l'agent annonce : mission, SHA réel de base, branche 
 Ajouter une référence à un document uniquement après avoir confirmé son existence sur la branche cible et lu son contenu pertinent. Toute modification de ce routage doit être relue par l'intégrateur et proposée dans une PR documentaire.
 
 
-## Références non présentes sur main
+## Références proposées dans cette PR
 
-Les documents `DDA_MASTER_CHARTER_2027.md`, `DDA_WORK_LOG.md`, `DDA_DECISION_LOG.md`, `DDA_RELEASE_CHECKLIST.md` et `DDA_EXECUTION_BACKLOG_2026-12_2027-02.md` sont proposés dans la PR #315, mais ne sont pas présents sur `main` au moment de cette révision. Ne pas les considérer comme disponibles ni les exiger avant fusion et contrôle de cette PR. Les registres canoniques actuellement présents sont ceux sous `docs/`.
+`DDA_MASTER_CHARTER_2027.md` et `DDA_EXECUTION_BACKLOG_2026-12_2027-02.md` sont inclus dans cette proposition documentaire. Le journal de décisions et le journal d'exécution canoniques restent `docs/DECISION_LOG.md` et `docs/EXECUTION_LOG.md`; ne pas créer de doublons racine. La checklist de lancement canonique reste `docs/DDA_LAUNCH_OPERATIONAL_CHECKLIST_2026-11-14.md`, à compléter avec des preuves actuelles lors de chaque release.
