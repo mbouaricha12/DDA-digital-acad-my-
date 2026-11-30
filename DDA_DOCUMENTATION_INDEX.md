@@ -366,3 +366,29 @@ Les deux documents suivants sont ajoutés sur la branche de cette PR, en plus de
 - La vidéo et le motion design doivent être évalués à partir des assets et de l'issue actuelle, sans déduire qu'ils sont absents ou livrés depuis le seul addendum.
 
 **Limite du lot 5 :** 10 documents examinés. La revue cumulative est maintenant de 50 documents sur les 110 chemins du snapshot initial; 60 restent à examiner. Les documents déjà classés dans un lot antérieur ne sont pas comptés une seconde fois.
+
+
+## 15. Résultats de la revue de contenu — lot 6 (10 documents)
+
+| Document | Statut retenu | Constat à conserver pour les agents |
+|---|---|---|
+| `docs/DDA_BRVM_AUDIT_AND_SERVER_MODEL_2026-10-18.md` | AUDIT / MODÈLE SERVEUR SUR PR #116 NON FUSIONNÉ À LA DATE | Le registre BRVM et son filtre étaient côté navigateur, donc pas une autorité serveur; les tables, rôles et endpoint proposés ne doivent pas être supposés livrés par ce rapport. Pour l'état ultérieur, utiliser l'architecture BRVM du 13 nov. et vérifier migrations, BFF et déploiement. |
+| `docs/DDA_BRVM_PHASE1_AUDIT_2026-10-18.md` | AUDIT PÉDAGOGIQUE / ROADMAP DATÉE | Conserve la route Market Intelligence et le contenu pédagogique, mais décrit cours, instruments, publications, watchlist, portefeuille et assistant comme absents ou différés. Les données sont synthétiques; ne pas reprendre les absences comme état courant sans comparer le travail d'octobre/novembre. |
+| `docs/DDA_BRVM_PHASE1_AUDIT_2026-10-24.md` | RAPPORT DE LIVRAISON ÉDITORIALE BRVM | Décrit le remplacement d'un calendrier fictif par des liens institutionnels, des informations de provenance et des limites explicites; aucun flux automatisé ni cotation réelle. Vérifier les URLs et la page actuelle avant d'annoncer leur état. |
+| `docs/DDA_BRVM_PHASE3_PUBLICATIONS_2026-10-18.md` | LIVRAISON DOCUMENTAIRE / REGISTRE VIDE | Décrit la section Publications BRVM et ses contrats de fail-closed, avec registre vide et ingestion différée faute de source/droits. Son statut est complété par l'architecture du 13 nov.; aucune publication réelle ne peut être inférée. |
+| `docs/DDA_CHARIOW_VS_SASPAY_COMPARISON_2026-11-13.md` | COMPARATIF PRÉPARATOIRE — PAS DE MIGRATION AUTORISÉE | Chariow est indiqué comme intégration existante dans le code; SaSPay demeure non vérifié sur documentation, webhook, frais, couverture et abonnements. Le document précise qu'aucune migration n'est effectuée. Chariow reste la voie actuelle tant qu'une décision explicite ne change pas le fournisseur. |
+| `docs/DDA_CODE_COVERAGE_BASELINE_2026-11-15.md` | BASELINE DE COUVERTURE DATÉE / BRANCHE SPÉCIFIQUE | Les taux sont des mesures attachées aux branches et SHA indiqués et aux drivers déterministes. Ils ne sont pas la couverture de main ou de production au 30 nov.; relancer la commande sur le commit visé avant toute comparaison. |
+| `docs/DDA_COMPLETE_AUDIT_2026-10-15.md` | AUDIT COMPLET FREE / VIDÉOS / PREMIUM — OCTOBRE | Inventorie le curriculum et la verticale Premium locale à cette date; indique absence de fichiers/URLs vidéo et de paiement réel. Les statuts ont pu évoluer; les ressources Premium et les vidéos doivent être vérifiées dans les assets et le code courant. |
+| `docs/DDA_DASHBOARD_TRANSFER_FIX_2026-11-16.md` | RAPPORT DE PERFORMANCE SUR BRANCHE — 16 NOV. | Décrit réduction du transfert Dashboard via WebP et lazy loading, avec mesure locale et contrat dédié. Résultat attaché à la branche/base citée; confirmer que la correction est dans main et mesurer à nouveau sur le commit courant et en production. |
+| `docs/DDA_DOWNLOADABLE_RESOURCES_2026-11.md` | INVENTAIRE DE RESSOURCES / GÉNÉRATION REPRODUCTIBLE | Identifie deux PDF et un XLSX générés par `scripts/generate_resources.py`, ainsi que leurs contrats. Vérifier présence, contenu, taille et téléchargement effectif avant de les annoncer; le document recommande une revue éditoriale et un test d'impression. |
+| `docs/DDA_FREE_PILOT_CHECKLIST_2026-10-16.md` | PROTOCOLE DE PILOTE — NON EXÉCUTÉ PAR DÉFAUT | Décrit un test avec 5–8 apprenants, 30–45 minutes, collecte minimale et interdiction de demander argent, accès broker ou secrets. La checklist n'est pas une preuve qu'un pilote a eu lieu; actualiser l'URL, les canaux et les limites de progression avant invitation. |
+
+### Règles de lecture dérivées de ce lot
+
+- Pour BRVM, distinguer quatre états : pédagogie et liens institutionnels; structure d'affichage; modèle serveur préparatoire; publication réelle autorisée. Aucun des rapports d'octobre ne prouve une cotation ou une publication redistribuable.
+- SaSPay reste une étude comparative, pas un fournisseur sélectionné. Ne pas changer de prestataire ou créer une intégration concurrente sans décision du fondateur.
+- Les baselines de couverture et de performance sont attachées à un SHA et à un environnement; elles doivent être reproduites pour servir de preuve actuelle.
+- Les ressources téléchargeables ne sont commercialement ou pédagogiquement prêtes qu'après vérification des fichiers réellement livrés et de leurs contenus.
+- La checklist Free est un protocole de recherche utilisateur. Lancer un pilote réel demande une confirmation des participants, de l'URL, du consentement et des données collectées.
+
+**Limite du lot 6 :** 10 documents examinés. La revue cumulative est maintenant de 60 documents sur les 110 chemins du snapshot initial; 50 restent à examiner. Les documents déjà classés dans un lot antérieur ne sont pas recomptés.
