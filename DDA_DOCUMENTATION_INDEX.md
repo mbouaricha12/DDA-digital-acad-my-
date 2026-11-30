@@ -3,7 +3,7 @@
 **Version :** 1.0 — 30 novembre 2026  
 **Périmètre :** inventaire récursif de `main` au 30 novembre 2026  
 **Dépôt :** `mbouaricha12/DDA-digital-acad-my-`  
-**Statut :** index de gouvernance initial — classification détaillée en cours  
+**Statut :** index de gouvernance — revue de contenu du snapshot de 110 documents clôturée; exceptions et limites détaillées ci-dessous  
 **Règle :** cet index oriente la lecture; il ne remplace ni les sources de code, ni les décisions du fondateur, ni les spécifications spécialisées.
 
 ## 1. Pourquoi cet index existe
@@ -525,3 +525,38 @@ Les deux documents suivants sont ajoutés sur la branche de cette PR, en plus de
 - Les cahiers des charges tronqués restent incomplets; ne jamais inventer les parties manquantes.
 
 **Limite du lot 11 :** 8 nouveaux documents classés et 2 recoupements. Le Master Build Register a été examiné par échantillonnage, pas intégralement; sa consultation ciblée reste obligatoire pour toute mission qui en dépend.
+
+
+## 21. Clôture de la revue du snapshot initial — 110 documents
+
+### `DDA_MASTER_BUILD_REGISTER.md` — revue intégrale des 409 lignes
+
+Le registre a été relu par sections, y compris l'inventaire initial, les fondations produit/données, la vision long terme, les garde-fous de reprise et les tranches successives de septembre/octobre 2026.
+
+**Classement : REGISTRE HISTORIQUE DE BUILD, À CONSULTER PAR RECHERCHE CIBLÉE — PAS SOURCE D'ÉTAT COURANT AUTONOME.**
+
+Constats majeurs :
+- Le document démarre sur une baseline prototype V10/Private Alpha et une matrice d'écrans dont plusieurs statuts sont maintenant obsolètes (inscription simulée, connexion absente, backend futur, admin absent, paiement non activé).
+- Les sections ultérieures ajoutent progressivement des livraisons réelles : Terminal practice et persistance locale, privacy/PII, M0/M1, Premium P2 local, conception et bootstrap Supabase, BFF, Terminal, Chariow BillingStore, harmonisation UX, publication Elite/Aurora, landing et métriques.
+- Le registre corrige parfois explicitement ses propres affirmations antérieures. Exemple : l'état « prérequis non résolus » est ensuite déclaré historique après Navigation Integrity V1; l'état visuel Elite/Aurora passe de PR ouverte à publication vérifiée; le P3 Supabase bootstrap est déclaré appliqué tandis que le BFF reste alors non déployé.
+- Les statuts de septembre/octobre concernant l'absence de BFF, d'admin, d'authentification distante, de paiement ou de données BRVM ne décrivent plus seuls l'état au 30 novembre. Les audits et registres de novembre sont plus récents et doivent être recoupés au code et à la configuration actuelle.
+- Premium P2 est décrit comme une vertical slice locale; Chariow comme socle technique préparé dans les sections historiques du registre. Le registre ne prouve pas un paiement réel ni un cycle commercial actuel.
+- Le document contient des comptes de tests successifs (34, 49, 52, 53, 54, etc.) attachés à des tranches différentes. Ils ne doivent jamais être additionnés ni cités comme un décompte courant.
+- La matrice initiale indique le back-office/CMS, l'Affiliate Revenue Engine, Subscription Engine, Referral/Ambassador Engine, DDA AI, Trading Lab et plusieurs briques long terme comme futurs ou partiels; les ajouts ultérieurs et audits de novembre modifient certains états. Toujours privilégier une vérification récente.
+- La vision long terme précise que les couches AI, Decision Replay, Trading Lab/Backtesting et Trader DNA/Skill Graph ne sont pas activées dans cette baseline. La distinction entre DDA Lab IA existant et futur Trading Lab doit être maintenue.
+- Les garde-fous du registre interdisent de considérer paiement réel, renouvellement automatique, broker réel, lien affilié, commission, publicité payante, données live, IA autonome et lancement public comme activés sur la seule base du document.
+- Les tranches et sections ont des dates, branches et états de livraison différents; certaines lignes « prêt », « construit », « validé localement », « PR ouverte » ou « non déployé » sont des photographies historiques, parfois suivies d'un addendum de publication.
+
+**Règle d'utilisation :** ne pas injecter ce registre de 150 Ko dans le contexte de tous les agents. L'agent consulte uniquement la tranche utile via recherche exacte, lit le contexte complet, relève date/branche/SHA/statut, puis compare aux sources courantes : code, tests, `docs/EXECUTION_LOG.md`, `docs/RISK_REGISTER.md` et GitHub. En cas de contradiction, garder les deux passages et escalader au fondateur.
+
+### Bilan de la revue documentaire
+
+- Snapshot de référence : **110 fichiers Markdown** sur `main` au 30 novembre 2026.
+- Les chemins des 110 documents ont été identifiés et leur contenu examiné/classé par lots; les recoupements entre rapports sont signalés et ne valent pas preuves nouvelles.
+- Le Master Build Register est classé après revue intégrale des 409 lignes; sa consultation future reste ciblée.
+- Les deux fichiers de gouvernance créés dans cette PR (`AGENTS.md`, `DDA_AGENT_ROUTING.md`) sont hors du snapshot initial; l'index lui-même est un troisième fichier nouveau.
+- Les fichiers stratégiques `DDA_MASTER_CHARTER_2027.md` et `DDA_EXECUTION_BACKLOG_2026-12_2027-02.md` ne font pas partie du snapshot 110 et ne sont pas inclus dans cette PR.
+- La classification est une synthèse documentaire, pas une validation runtime, une revue juridique, une approbation commerciale ou une preuve de production.
+- La gouvernance commune obligatoire pour tous les agents est confirmée par le fondateur. `AGENTS.md` et `DDA_AGENT_ROUTING.md` constituent les points d'entrée communs; les instructions d'agent unique et handoffs historiques ne peuvent pas les remplacer.
+
+**État de clôture :** revue documentaire du snapshot initial terminée. Toute modification future de l'index doit suivre une PR et préciser le nouveau SHA, les documents ajoutés/modifiés et les classifications revues.
