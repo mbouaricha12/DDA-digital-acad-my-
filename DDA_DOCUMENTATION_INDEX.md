@@ -21,7 +21,7 @@ En cas de divergence, appliquer cet ordre sans effacer l'historique :
 3. État réel du code, des tests et de la configuration de la branche de travail, puis preuve de production si la mission concerne la disponibilité publique.
 4. Registres opérationnels courants et audits récents dont le SHA de base et les limites sont explicites.
 5. Spécification spécialisée validée pour le domaine concerné.
-6. Master Charter 2027 pour la direction et la feuille de route, sans lui donner le pouvoir de remplacer une preuve technique.
+6. Documents d'orientation et de conception présents sur la branche cible, sans leur donner le pouvoir de remplacer une preuve technique. Les propositions de la PR #315 ne sont pas disponibles sur `main` tant qu'elles ne sont pas fusionnées.
 7. Blueprint, cahiers des charges et documents de conception antérieurs.
 8. Rapports historiques, handoffs anciens, notes de session et documents d'expérimentation.
 
@@ -57,12 +57,7 @@ Un document peut être utile dans plusieurs domaines; son statut peut évoluer. 
 | `DDA_PRODUCT_MASTER_BLUEPRINT_V2.md` | RÉFÉRENCE DE CONCEPTION DATÉE | Vision et architecture cible | Plusieurs états techniques sont dépassés par les audits de novembre |
 | `DDA_MASTER_SPEC_AUDIT_2026-11-10.md` | ÉTAT DATÉ | Audit de spécification et verdict Free/Premium | Ne pas utiliser seul pour l'état courant |
 | `DDA_STABILISATION_ADDENDUM_2026-11-11.md` | À VÉRIFIER | Addendum de stabilisation | Vérifier portée et SHA |
-| `DDA_MASTER_CHARTER_2027.md` | CHARTER PROPOSÉ | Orientation stratégique 2027 | Ne vaut pas approbation de prix, fonctionnalités ou dépenses |
 | `AGENTS.md` | INSTRUCTIONS AGENT | Règles de travail | Doit rester court et pointer vers cet index et le routage |
-| `DDA_WORK_LOG.md` | CONTINUITÉ | Reprise du travail | Toujours vérifier branche/SHA réels |
-| `DDA_DECISION_LOG.md` | DÉCISIONS | Décisions et questions ouvertes | Une proposition n'est pas une approbation |
-| `DDA_RELEASE_CHECKLIST.md` | RELEASE | Contrôle avant livraison | Compléter avec les preuves du commit courant |
-| `DDA_EXECUTION_BACKLOG_2026-12_2027-02.md` | BACKLOG | Ordre proposé des lots | Ne déclenche pas automatiquement les lots |
 
 ## 5. Domaines documentaires
 
@@ -113,6 +108,8 @@ Toute modification de cet index doit :
 4. signaler les conflits non résolus;
 5. conserver les documents historiques et leur traçabilité;
 6. mettre à jour les parcours agent si la mission change.
+
+**Références externes à main :** la PR #315 propose un charter, un work log, un journal de décisions, une checklist release et un backlog 2026-12/2027-02. Ces fichiers ne sont pas dans l'arbre `main` inventorié; ils ne doivent pas être présentés comme disponibles tant que la PR n'est pas fusionnée et contrôlée.
 
 **Limite de cette version :** l'inventaire de chemins est exhaustif pour les 110 fichiers Markdown trouvés sur `main` au 30 novembre 2026. La lecture ciblée des documents de référence a commencé, mais la revue intégrale, ligne par ligne, des 110 contenus et la validation finale de chaque statut restent à effectuer. Les catégories de domaines sont un routage initial, pas une classification finale de tous les fichiers.
 
