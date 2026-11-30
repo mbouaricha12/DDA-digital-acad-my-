@@ -23,4 +23,4 @@ Une mission = un objectif testable, une branche isolée, un périmètre de fichi
 En cas de conflit documentaire, citer les chemins et passages concernés, décrire l'impact et demander une décision. Le fondateur reste l'autorité finale sur les arbitrages produit et commerciaux.
 
 ## Continuité
-Mettre à jour `DDA_WORK_LOG.md`, les journaux et registres concernés à chaque étape importante. À chaque pause, enregistrer le commit, l'état des tests, les blocages et la prochaine action exacte.
+Mettre à jour `docs/EXECUTION_LOG.md` et les registres concernés à chaque étape importante. Ne créer un journal séparé qu'après décision explicite et vérification de son emplacement canonique. À chaque pause, enregistrer le commit, l'état des tests, les blocages et la prochaine action exacte.
