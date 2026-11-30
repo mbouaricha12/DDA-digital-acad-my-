@@ -392,3 +392,29 @@ Les deux documents suivants sont ajoutés sur la branche de cette PR, en plus de
 - La checklist Free est un protocole de recherche utilisateur. Lancer un pilote réel demande une confirmation des participants, de l'URL, du consentement et des données collectées.
 
 **Limite du lot 6 :** 10 documents examinés. La revue cumulative est maintenant de 60 documents sur les 110 chemins du snapshot initial; 50 restent à examiner. Les documents déjà classés dans un lot antérieur ne sont pas recomptés.
+
+
+## 16. Résultats de la revue de contenu — lot 7 (10 documents)
+
+| Document | Statut retenu | Constat à conserver pour les agents |
+|---|---|---|
+| `docs/DDA_GENERAL_PLATFORM_AUDIT_2026-10-27.md` | AUDIT PRODUCTION DATÉ — 27 OCTOBRE | Rapporte HTTPS, routes et tests sur `main` commit `6ed8fcb`, mais signale HTTPS enforcement désactivé et des actions avant commercialisation. Les états DNS/Pages/certificat et le nombre de tests sont historiques; recontrôler le domaine et les en-têtes aujourd'hui. |
+| `docs/DDA_GOOGLE_INDEXING_RUNBOOK.md` | PROCÉDURE EXTERNE — COMPTE PROPRIÉTAIRE REQUIS | Décrit robots/sitemap/canonical et les actions Search Console/TXT DNS. Les étapes de vérification et demande d'indexation doivent être faites dans les comptes Google/Cloudflare du propriétaire; aucune action ne peut être déclarée faite sur la base du guide. Vérifier Search Console et DNS actuels avant exécution. |
+| `docs/DDA_HOME_PERFORMANCE_AUDIT_2026-11-10.md` | AUDIT PERFORMANCE DATÉ — PRODUCTION/LOCAL | Mesures et optimisations CSS/preload sur une version précise; le document demande lui-même une mesure finale après déploiement. Rejouer les mesures sur le SHA actuel et distinguer Chromium local, Lighthouse simulé et données terrain. |
+| `docs/DDA_LAB_STAGING_VALIDATION_2026-11-13.md` | VALIDATION TECHNIQUE STAGING — RECETTE HUMAINE DISTINCTE | Décrit LAB1–LAB3 Free et le contenu LAB4/Capstone servi côté BFF sous entitlement; signale que staging et recette humaine ne sont pas une activation commerciale ou un déploiement production. Vérifier environnement et tests actuels avant d'utiliser cette preuve. |
+| `docs/DDA_LANDING_TEST_350USD_REPORT_2026-10-25.md` | RAPPORT DE TEST ACQUISITION — AUCUNE PUBLICITÉ LANCÉE | Décrit une landing de test, instrumentation et changements analytiques; précise qu'aucune publicité n'a été lancée et qu'aucun prix/paiement n'a été modifié. Ne pas confondre budget nominal 350 USD avec dépense réalisée ni activer une campagne depuis ce rapport. |
+| `docs/DDA_LANDING_VIDEO_SCRIPT_STORYBOARD_2026-11-13.md` | SCRIPT / STORYBOARD — VIDÉO NON PRODUITE | Prépare une vidéo de 52 secondes avec narration et plans issus d'écrans existants; affirme explicitement qu'aucune vidéo n'est produite ou montée par ce document. Vérifier l'existence d'un asset final, sous-titres, droits et issue #240 avant toute annonce. |
+| `docs/DDA_LAUNCH_FINAL_AUDIT_2026-10-15.md` | AUDIT DE LANCEMENT DATÉ — PILOTE FREE / PREMIUM NON PAYANT | Déclare pilote Free contrôlé et démo Premium locale, pas commercialisation Premium; le déploiement et tests sont liés à une branche et un commit d'octobre. Les conclusions doivent être actualisées avec audits de novembre et preuves runtime. |
+| `docs/DDA_LAUNCH_FINAL_REPORT_2026-11-05.md` | RAPPORT DE LIVRAISON / PR #196 | Rapporte une branche prête techniquement mais fusion bloquée par approbation, et réserve le lancement commercial à la confirmation BFF, Supabase, paiements et secrets en production. Vérifier l'état final de PR #196 et les preuves plus récentes; ne pas reprendre son statut « prêt à fusionner » comme état actuel. |
+| `docs/DDA_LAUNCH_PREPARATION_REPORT_2026-10-16.md` | RAPPORT DE PRÉPARATION — PILOTE ET VIDÉOS NON EXÉCUTÉS | Décrit la préparation de la checklist Free, huit scripts et checklist Premium, sans paiement activé. Les scripts ne sont pas des vidéos; la checklist ne prouve pas un pilote exécuté. |
+| `docs/DDA_LAUNCH_STATUS_2026-10-25.md` | POINT DE SITUATION DATÉ — 25 OCTOBRE | Décrit les PR #125–#128 et leurs corrections sur `main` `420c820`, mais reste antérieur aux changements de novembre. Ses preuves et statuts ne doivent pas remplacer les audits/risques du 21 nov. et les CI courantes. |
+
+### Règles de lecture dérivées de ce lot
+
+- Les audits de production sont des photographies datées; le domaine peut évoluer indépendamment du dépôt. Refaire DNS, HTTPS, headers, Search Console et smoke tests avant de déclarer le lancement validé.
+- Les scripts, storyboards et checklists de lancement ne prouvent pas la production d'une vidéo, l'exécution d'un pilote ou le lancement d'une campagne.
+- Ne jamais dépenser le budget de test acquisition sur la seule base d'un rapport. Toute campagne et tout paiement publicitaire exigent l'approbation du fondateur.
+- Distinguer systématiquement staging, test local, code fusionné et production accessible.
+- Les rapports d'octobre et début novembre doivent être rapprochés du registre de risques daté du 21 novembre et des contrôles CI les plus récents.
+
+**Limite du lot 7 :** 10 documents examinés. La revue cumulative est maintenant de 70 documents sur les 110 chemins du snapshot initial; 40 restent à examiner.
