@@ -5,13 +5,13 @@ Ce backlog organise les chantiers. Les priorités seront ajustées après audit 
 ## Lot 0 — Gouvernance et continuité agent (P0)
 - [ ] Ajouter et faire relire le Master Charter.
 - [ ] Installer les instructions communes dans AGENTS.md.
-- [ ] Maintenir le Work Log, Decision Log et Release Checklist.
+- [ ] Maintenir le `docs/EXECUTION_LOG.md`, Decision Log et Release Checklist.
 - [ ] Évaluer Codex Cloud sur une tâche bornée et réversible.
 - [ ] Comparer une alternative sur exactement la même tâche.
 - [ ] Définir les coûts, limites, durée utile et règles de reprise.
 - [ ] Vérifier que l'agent ne peut pas fusionner ou déployer sans autorisation.
 
-**Acceptation :** l'agent comprend les instructions, produit une branche/PR, exécute les tests demandés, consigne ses résultats et reprend à partir du Work Log.
+**Acceptation :** l'agent comprend les instructions, produit une branche/PR, exécute les tests demandés, consigne ses résultats et reprend à partir du `docs/EXECUTION_LOG.md`.
 
 ## Lot 1 — Audit technique vérifiable (P0)
 - [ ] Inventorier les routes et parcours frontend.
