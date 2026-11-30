@@ -444,3 +444,29 @@ Les deux documents suivants sont ajoutés sur la branche de cette PR, en plus de
 - Les métriques de performance et tests E2E ne sont valables que pour leur commit et leur environnement.
 
 **Limite du lot 8 :** 10 documents examinés. La revue cumulative est maintenant de 80 documents sur les 110 chemins du snapshot initial; 30 restent à examiner.
+
+
+## 18. Résultats de la revue de contenu — lot 9 (10 documents)
+
+| Document | Statut retenu | Constat à conserver pour les agents |
+|---|---|---|
+| `docs/DDA_READY_FOR_LAUNCH_2026-11-14.md` | AUDIT OPÉRATIONNEL DATÉ — 14 NOVEMBRE | Affirme avoir vérifié site/BFF/Supabase et variables Vercel à cette date, mais Premium payant restait BLOCKED faute de configuration Chariow et décisions humaines. Ses détails de secrets/variables peuvent être dépassés par le registre du 21 nov.; revalider l'état directement dans les environnements autorisés. Ne pas divulguer les valeurs ou noms d'identifiants sensibles. |
+| `docs/DDA_REGISTRE_REPRISE_OPERATIONNELLE_2026-11-09.md` | REGISTRE DE REPRISE DATÉ — NOVEMBRE | Séquence Free → services connectés et règles de branches propres; son SHA/PR et l'état des branches sont historiques. Les règles de sécurité et la séparation des lots restent pertinentes, mais le statut des tâches doit être repris depuis le registre courant et GitHub. |
+| `docs/DDA_SASPAY_INTEGRATION_PREP_2026-11-13.md` | PRÉPARATION FOURNISSEUR — AUCUNE INTÉGRATION | Chariow reste la solution active dans le document; SaSPay n'est qu'une liste de questions à confirmer (API, sandbox, paiements, webhooks, frais, récurrence). Ne pas coder ou basculer vers SaSPay sans diligence et décision explicite du fondateur. |
+| `docs/DDA_SEO_AUDIT_2026-11-13.md` | AUDIT SEO SUR BRANCHE — FUSION À VÉRIFIER | Décrit une tranche SEO prête pour revue/PR, avec pages publiques, metadata, canonical, sitemap et pages futures. Vérifier PR #256, addendum crawler et le code actuel; ne pas conclure que toutes les pages futures doivent rester indexables sans arbitrage. |
+| `docs/DDA_SEO_CRAWLER_REMEDIATION_ADDENDUM_2026-11-13.md` | ADDENDUM SEO DATÉ — DÉCISION INDEXATION ENCORE OUVERTE | Rapporte correctifs de langue, JSON-LD et aliases, mais indique que pages `live/business/experts/community/ai` restent dans sitemap et que le choix indexable/noindex reste ouvert. Décision éditoriale à prendre par le fondateur avant changement de visibilité. |
+| `docs/DDA_SERVER_FOUNDATION_AUDIT_2026-10-15.md` | AUDIT DE FONDATION SERVEUR — OCTOBRE | Décrit BFF/BillingStore et les tests, mais dit que les secrets et le paiement réel n'étaient pas activés. Déjà classé au lot 3; confirmer que les états d'octobre ont été dépassés par les rapports de novembre. |
+| `docs/DDA_SITE_COMPLETION_AUDIT_2026-10-15.md` | AUDIT DE COMPLÉTUDE SITE — OCTOBRE | Rapporte 54 tests, contrôle des vues et corrections de support/vidéo/Journal. Les PR/branches et nombres de tests sont datés; utile comme historique de livraison, pas comme preuve actuelle de chaque écran ou asset. |
+| `docs/DDA_STAGING_VALIDATION_DOSSIER_2026-11-14.md` | DOSSIER STAGING DATÉ — PAS DE SMOKE TEST PROD | Rapporte 128 tests et validations staging au 14 nov., tout en distinguant recette humaine et smoke test production. Plusieurs constats ont été complétés par les audits du 18/21 nov.; vérifier les environnements actuels et ne pas confondre staging et production. |
+| `docs/DDA_TRADING_LAB_SPEC_2026-11-14.md` | SPÉCIFICATION DE NOUVEL ESPACE — NON IMPLÉMENTÉE | Distingue explicitement le DDA Lab existant (formation à l'IA) d'un futur Trading Lab avec graphique et simulateur d'ordres virtuels. Aucun code n'est livré par cette spécification; ne pas modifier `dda-lab.js`/LAB_REGISTRY pour l'implémenter et ne pas commencer sans validation de périmètre/priorité. |
+| `docs/DDA_TRANCHE0_NETTOYAGE_CONFIANCE_ORIENTATION_2026-11-12.md` | RAPPORT DE CORRECTION LOCALE / À REVALIDER | Décrit les libellés Membership qui distinguent Free, Premium local et Access, sans paiement ni entitlement serveur. Confirmer que le commit a été fusionné et que les textes sont toujours présents avant de déclarer la correction en production. |
+
+### Règles de lecture dérivées de ce lot
+
+- **Divergence importante Chariow (14 vs 21 novembre) :** le rapport du 14 décrit l'absence de variables Chariow en production; le registre du 21 déclare leur présence et une chaîne technique configurée/testée, mais zéro paiement réel. Le constat du 21 est plus récent, mais il reste à vérifier sur le runtime et ne rend pas Premium commercialisable à lui seul.
+- **SEO :** le maintien de pages futures indexables est une décision ouverte. Les agents SEO ne doivent pas la trancher en silence ni confondre présence dans le sitemap avec disponibilité produit.
+- **Trading Lab :** le futur simulateur de trading est distinct du Lab pédagogique IA existant. Toute implémentation doit préserver les routes, registres et contenus LAB actuels, et attendre un mandat spécifique.
+- Les rapports de staging, de complétude et de stabilisation ne remplacent pas le smoke test production avec deux comptes réels.
+- Les états de branches et de PR contenus dans les rapports doivent être rafraîchis via GitHub avant de reprendre une mission.
+
+**Limite du lot 9 :** 10 documents examinés. La revue cumulative est maintenant de 90 documents sur les 110 chemins du snapshot initial; 20 restent à examiner.
