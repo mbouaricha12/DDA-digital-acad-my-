@@ -84,7 +84,7 @@ Avant toute modification, l'agent annonce : mission, SHA réel de base, branche 
 - Un document de conception n'est pas une autorisation de construire; un audit n'est pas une décision commerciale.
 - Ne pas supprimer, déplacer, fusionner ou réécrire un document historique pour « nettoyer » le dépôt sans approbation.
 - Une mission = une branche dédiée et un ownership clair; ne pas partager le même checkout entre agents.
-- Mettre à jour les journaux de continuité et les registres concernés à chaque livraison.
+- Mettre à jour `docs/EXECUTION_LOG.md` et les registres concernés à chaque livraison.
 
 ## 4. Format minimal de compte rendu
 
