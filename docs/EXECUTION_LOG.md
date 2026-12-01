@@ -93,3 +93,16 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **RLS :** politiques et privilèges sensibles inventoriés dans les migrations Git; leur présence effective sur Supabase reste NON VÉRIFIABLE.
 - **Sécurité d'exécution :** aucune commande `supabase db push`, `supabase migration up`, SQL de modification, migration corrective, changement de politique, secret, configuration ou déploiement n'a été effectué.
 - **Action requise :** obtenir un accès de lecture autorisé à l'historique des migrations et aux catalogues RLS, puis rattacher les observations à un SHA sans appliquer de migration.
+
+## 2026-12-01 — REL-004 — Réconciliation documentaire post-fusion
+
+- **PR #323 :** métadonnées GitHub vérifiées; PR fusionnée dans `main` le 1er décembre 2026 à 02:44:27 UTC.
+- **SHA de merge / base de la PR #326 :** `4c0dbab6a503c5cc0d017f9832e54a48a318ce1d`.
+- **REL-001 :** le correctif de règles `password-reset-exchange` et `password-reset-verify`, ainsi que les assertions de contrat associées, sont intégrés dans `main` par la PR #323. Les mentions antérieures « PR #323 ouverte/non fusionnée » et « correctif encore proposé » sont conservées comme historique; cette entrée les supersède pour le statut post-fusion.
+- **Limites :** présence dans `main` confirmée; aucun statut de déploiement ou de validation runtime production n'est affirmé ici. Les checks de la tête de PR ne sont pas assimilés à une preuve de production.
+- **REL-002 :** comportement fail-open inchangé; arbitrage distinct requis.
+- **REL-005 :** 13 migrations versionnées confirmées; état distant Supabase et présence effective des politiques RLS toujours NON VÉRIFIABLES faute d'accès de lecture autorisé.
+- **PR #326 :** la réconciliation est ajoutée sur la branche `audit/supabase-remote-state-20261201`; la PR reste ouverte, en brouillon et non fusionnée à cette vérification.
+- **Actions non effectuées :** aucun accès Supabase distant, aucune migration/commande SQL de modification, aucun changement RLS, secret, configuration, paiement, déploiement ou merge.
+- **Portée REL-004 :** cette passe corrige les statuts documentaires post-fusion. Elle ne prétend pas résoudre toutes les contradictions opérationnelles de la documentation BFF; celles-ci restent à vérifier séparément.
+
