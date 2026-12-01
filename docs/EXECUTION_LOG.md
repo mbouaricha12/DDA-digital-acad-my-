@@ -84,3 +84,15 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Tests locaux :** 124 groupes Node, 24 contrôles Smoke Academy et 141 tests Playwright — zéro échec.
 - **Workflows GitHub :** les cinq workflows déclenchés sur le head final sont terminés avec succès.
 - **État PR :** la PR #323 est ouverte, en brouillon et non fusionnée.
+
+## 2026-12-01 — REL-006.1 — Vérification source-level de la journalisation
+
+- **Décision applicable :** Option A de REL-002 confirmée; fail-open conservé.
+- **Preuve émission :** `bff/src/handler.js` injecte un logger `console.info(JSON.stringify({ event, ...fields }))`; `bff/src/rate-limiter.js` émet `rate_limit_store_failed` et transmet `bucketKey` ainsi que `error.message`, puis retourne `true`.
+- **Destination démontrée :** stdout via `console.info`. Aucune intégration dédiée Sentry/Axiom/Datadog/OpenTelemetry ou log drain n'a été identifiée dans la recherche du dépôt.
+- **Limite :** les paramètres Vercel, runtime logs, rétention, accès, alertes et collecteurs externes n'ont pas été consultés. La collecte plateforme est NON VÉRIFIÉE; ne pas affirmer qu'elle est inexistante.
+- **Risque confidentialité :** `bucketKey` peut inclure IP brute ou email. `error.message` est transmis sans classification. Un correctif applicatif distinct devra supprimer ces champs et les remplacer par route autorisée, classe d'erreur bornée et durée.
+- **Livrable :** `docs/REL-006_LOGGING_OBSERVABILITY_2026-12-01.md` sur la branche `audit/rel-006-log-observability-20261201`.
+- **Actions non effectuées :** aucun accès aux logs réels, aucune lecture de données personnelles, aucun test de charge, changement de code, seuil, configuration, secret ou déploiement de production.
+- **Prochaine étape :** revue du document, puis PR séparée pour le durcissement des champs de log et tests hors production; vérification plateforme en lecture seule avec accès autorisé.
+
