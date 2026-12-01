@@ -36,7 +36,7 @@ Cette note complète l’état daté du 21 novembre sans réécrire les constats
 - **R-16 — analytics externe :** aucune preuve nouvelle de configuration externe n’a été obtenue; ne pas déclarer le funnel externe actif.
 - **Limites d’action :** aucun merge, déploiement, paiement, changement de secret, modification de permission ou accès distant Supabase/Chariow effectué.
 
-Les PR #315, #319, #320 et #321 restent des changements proposés tant qu’elles ne sont pas fusionnées. Les contrôles CI/preview ne remplacent pas une preuve de production.
+La PR #321 a été fusionnée dans `main` au commit `d11fcda7e9767e7b4e29f1c4ddac9a68a5fb5280`; les PR #315, #319, #320 et #322 restent des changements proposés tant qu’elles ne sont pas fusionnées. La PR #322 est toujours ouverte en brouillon. Les contrôles CI/preview ne remplacent pas une preuve de production.
 
 ## 2026-12-01 — Réconciliation après fusion de REL-003
 

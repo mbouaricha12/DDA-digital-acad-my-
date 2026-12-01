@@ -76,3 +76,11 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Régression navigateur :** `node tests/run.js` — 141 passés, 0 échec.
 - **Product Gate local équivalent :** syntaxe, contrats Node, smoke jsdom, régression Playwright et `git diff --check` — PASS.
 - **CodeQL :** contrôle GitHub attendu après le push de cette mise à jour; aucune conclusion n’est tirée avant le résultat du workflow.
+
+## 2026-12-01 — Finalisation documentaire de la PR #323
+
+- **Base `main` :** `d9ab5356287107e8077588782cc6f6a45e48347c`.
+- **Head final :** `e4fbe854c32cc582691339bd5d1272830ae54b9c`.
+- **Tests locaux :** 124 groupes Node, 24 contrôles Smoke Academy et 141 tests Playwright — zéro échec.
+- **Workflows GitHub :** les cinq workflows déclenchés sur le head final sont terminés avec succès.
+- **État PR :** la PR #323 est ouverte, en brouillon et non fusionnée.
