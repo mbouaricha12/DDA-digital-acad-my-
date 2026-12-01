@@ -43,3 +43,23 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **R-04 fermé** : le contenu réel de M1.1/M1.2/M1.3 était embarqué en clair dans `dist/m1-1/2/3-lesson.js`, lisible par quiconque sans authentification ni droit — exactement la faille déjà corrigée pour P2.2/LAB4/LABCAP (Lot 2). Même correctif appliqué : contenu déplacé vers `bff/src/m1-content.js`, servi uniquement par `GET /v1/m1/content/:lessonId` derrière un nouveau contrôle serveur `hasAdvancedModulesAccess()`; les fichiers `dist/m1-*-lesson.js` sont désormais de simples loaders qui récupèrent le contenu depuis le BFF authentifié. Garde anti-fuite ajoutée (`tests/test_m1_content_not_public.js`, 6 vérifications, y compris des requêtes HTTP réelles anonyme/sans-droit/avec-droit). Correctif additionnel découvert au passage : une entitlement attribuée manuellement (`dda_entitlements`) ne débloquait en réalité rien, faute d'adhésion Chariow active en parallèle — `hasActivePremium()`/`hasEntitlement()` honorent maintenant les deux sources indépendamment.
 - **Suite de tests** : suite Node complète + `tests/run.js` (Playwright) + `tests/smoke_app_boot.js` (mis à jour pour le nouveau pipeline M1 : fetch asynchrone injecté directement, sans dépendre d'un vrai BFF dans ce bac à sable) tous verts après le correctif.
 - **Non traité dans cette tranche** : l'architecture Paramètres (présentée, jamais codée, sur instruction explicite) et le mapping commercial définitif d'`advanced_modules` (Free vs offre payante), qui reste une décision produit distincte.
+
+
+## 2026-11-30 — Point de reprise documentaire (PR #315)
+
+- **Base observée :** `main` SHA `5345fa30437f23ecc6e61424b626d954be03faf1`.
+- **Branche de travail :** `docs/dda-master-charter-and-execution-2027`.
+- **Périmètre :** documents de gouvernance et de planification uniquement; aucun code applicatif modifié.
+- **État :** Charter 2027, backlog décembre 2026–février 2027 et checklist de release proposés dans la PR #315; consignes communes, index et routage séparés dans la PR #318.
+- **Règle de reprise :** vérifier la branche, le SHA, les PR et l'état des tests avant de continuer. Les constats historiques doivent être revalidés dans le code et l'environnement.
+- **Prochaine action :** revue conjointe des PR #318 et #315; ensuite audit source-level reproductible du frontend, du BFF, des migrations Supabase, de la sécurité, de la CI, des tests et de la configuration de déploiement. Produire une matrice CONSTRUIT / PARTIEL / SIMULÉ / ABSENT / FUTUR avec preuves de code et de test.
+- **Actions externes non effectuées :** aucun merge, déploiement, paiement, activation de clé ou changement de permissions.
+
+
+## 2026-12-01 — Décisions fondateur intégrées à la préparation
+
+- **Décisions confirmées :** DDA Premium fixé à 15 000 FCFA/mois; DDA Business reporté à une phase ultérieure; priorité technique initiale confirmée = Reliability.
+- **Conséquence de pilotage :** la fiabilité devient le fil conducteur P0 de l'audit et des correctifs. Les parcours critiques à examiner en premier sont l'authentification/sessions, Academy Free, BFF, Supabase/RLS, paiements/webhooks et entitlements Premium, CI/tests, observabilité et rollback.
+- **Distinction des statuts :** le prix Premium n'est plus une hypothèse. Le prix historique Business de 25 000 FCFA/mois et le seuil de 500–1 000 abonnés restent des propositions non confirmées; aucun lancement ou chantier Business n'est déclenché.
+- **Limites :** cette mise à jour est documentaire. Aucun code applicatif, paiement, secret, paramètre de production, merge ou déploiement n'a été modifié ou déclenché.
+- **Prochaine étape :** synchroniser cette branche documentaire avec le main actuel après PR #318, puis relancer les checks avant revue fondatrice. Démarrer ensuite l'audit Reliability sur une branche dédiée, avec baseline et preuves reproductibles.
