@@ -44,3 +44,12 @@ La PR #321 a été fusionnée dans `main` au commit `d11fcda7e9767e7b4e29f1c4dda
 - **Statut :** risque technique traité au niveau code et tests; la disponibilité réelle des dépendances, la recette staging authentifiée et la validation production restent ouvertes sous R-05 et ne sont pas déduites de Git.
 - **REL-001 :** le correctif de rate limiting demeure rattaché à la branche d’intégration de la PR #323; il ne doit pas être déclaré en production avant fusion et validation de livraison.
 - **Aucune action externe :** aucun secret, paiement, déploiement, migration Supabase distante ou configuration de production n’a été modifié dans cette réconciliation.
+
+## 2026-12-01 — REL-005 — Vérification distante Supabase non vérifiable
+
+- **SHA de référence :** `4c0dbab6a503c5cc0d017f9832e54a48a318ce1d` (`origin/main`), sur la branche isolée `audit/supabase-remote-state-20261201`.
+- **CONFIRMÉ :** le dépôt contient 13 migrations versionnées, `0001` à `0013`; les déclarations RLS, privilèges et politiques des tables sensibles sont présentes dans Git et sont détaillées dans la baseline Reliability.
+- **NON VÉRIFIABLE :** aucune preuve de l'historique distant des migrations ni de la présence effective des politiques RLS n'a pu être lue. L'environnement ne fournissait ni CLI Supabase ni accès de lecture configuré; aucune valeur sensible n'a été affichée.
+- **ÉCART IDENTIFIÉ :** aucun écart distant ne peut être affirmé sans observation distante. L'écart historique entre 11 migrations mentionnées et 13 migrations versionnées reste non résolu, pas démontré comme une divergence actuelle.
+- **ACTION REQUISE :** obtenir un accès de lecture autorisé aux métadonnées de migration et aux catalogues RLS; ne pas appliquer de migration corrective dans le cadre de REL-005.
+- **Restrictions respectées :** aucune migration, commande SQL de modification, politique RLS, configuration, secret, paiement, déploiement ou merge n'a été effectué.

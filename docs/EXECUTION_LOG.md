@@ -84,3 +84,12 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Tests locaux :** 124 groupes Node, 24 contrôles Smoke Academy et 141 tests Playwright — zéro échec.
 - **Workflows GitHub :** les cinq workflows déclenchés sur le head final sont terminés avec succès.
 - **État PR :** la PR #323 est ouverte, en brouillon et non fusionnée.
+
+## 2026-12-01 — REL-005 — Vérification distante Supabase en lecture seule
+
+- **Base auditée :** branche `audit/supabase-remote-state-20261201`, `origin/main` au SHA `4c0dbab6a503c5cc0d017f9832e54a48a318ce1d`.
+- **Migrations versionnées :** 13 fichiers présents, exactement `0001` à `0013`.
+- **État Supabase :** NON VÉRIFIABLE dans cette session; aucun CLI Supabase, token, URL de projet ou `DATABASE_URL` autorisé n'était disponible. Aucune requête distante n'a été exécutée.
+- **RLS :** politiques et privilèges sensibles inventoriés dans les migrations Git; leur présence effective sur Supabase reste NON VÉRIFIABLE.
+- **Sécurité d'exécution :** aucune commande `supabase db push`, `supabase migration up`, SQL de modification, migration corrective, changement de politique, secret, configuration ou déploiement n'a été effectué.
+- **Action requise :** obtenir un accès de lecture autorisé à l'historique des migrations et aux catalogues RLS, puis rattacher les observations à un SHA sans appliquer de migration.
