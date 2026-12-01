@@ -55,7 +55,7 @@ function request(server, method, path, { body } = {}) {
     const wiredRoutes = [...appSource.matchAll(/checkAuthRateLimit\(rateLimiter,\s*'([^']+)'/g)].map(match => match[1]);
     assert.ok(wiredRoutes.length > 0, 'the BFF must expose auth rate-limit wiring');
     for (const route of wiredRoutes) {
-      assert.ok(Object.hasOwn(RULES, route), \`BFF auth route "\${route}" must have an explicit RULES entry\`);
+      assert.ok(Object.hasOwn(RULES, route), `BFF auth route "${route}" must have an explicit RULES entry`);
     }
   }
 
@@ -152,13 +152,13 @@ function request(server, method, path, { body } = {}) {
       ];
       for (const route of recoveryRoutes) {
         const rule = RULES[route.key];
-        assert.ok(rule, \`\${route.key} must have a configured rule\`);
+        assert.ok(rule, `${route.key} must have a configured rule`);
         for (let i = 0; i < rule.limit; i++) {
           const withinLimit = await request(server, 'POST', route.path, { body: route.body });
-          assert.notEqual(withinLimit.status, 429, \`\${route.key} attempt \${i + 1} should remain within its limit\`);
+          assert.notEqual(withinLimit.status, 429, `${route.key} attempt ${i + 1} should remain within its limit`);
         }
         const blockedRecovery = await request(server, 'POST', route.path, { body: route.body });
-        assert.equal(blockedRecovery.status, 429, \`\${route.key} must block the request after its limit\`);
+        assert.equal(blockedRecovery.status, 429, `${route.key} must block the request after its limit`);
         assert.equal(blockedRecovery.body.code, 'rate_limited');
       }
 
