@@ -84,3 +84,13 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Tests locaux :** 124 groupes Node, 24 contrôles Smoke Academy et 141 tests Playwright — zéro échec.
 - **Workflows GitHub :** les cinq workflows déclenchés sur le head final sont terminés avec succès.
 - **État PR :** la PR #323 est ouverte, en brouillon et non fusionnée.
+
+## 2026-12-01 — REL-002 — Décision du fondateur : Option A
+
+- **Décision explicite :** le fondateur confirme l'option A — maintenir provisoirement le comportement fail-open existant du rate limiter.
+- **Comportement inchangé :** une erreur réseau, une réponse non-2xx ou une erreur de lecture du RPC du compteur déclenche `rate_limit_store_failed` et retourne `true`; un refus explicite du quota reste un refus.
+- **Aucune modification applicative :** `bff/src/rate-limiter.js`, `bff/src/app.js`, les règles, les seuils et les tests ne sont pas modifiés par cette décision.
+- **Suite préparée :** (1) vérifier la collecte réelle de l'événement `rate_limit_store_failed`; (2) définir des métriques agrégées sans PII; (3) compléter les tests déterministes timeout/réseau/HTTP 5xx/JSON invalide/rétablissement/concurrence; (4) vérifier séparément les protections Auth et edge réellement configurées.
+- **Hors production :** toute instrumentation ou test futur doit être isolé, exécuté en environnement autorisé hors production et livré par PR distincte après revue. Aucun test de charge production, déploiement, changement de secret ou configuration n'est autorisé.
+- **État REL-002 :** arbitrage documentaire décidé; aucune bascule fail-closed ni politique différenciée activée.
+

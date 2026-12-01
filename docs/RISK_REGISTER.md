@@ -44,3 +44,13 @@ La PR #321 a été fusionnée dans `main` au commit `d11fcda7e9767e7b4e29f1c4dda
 - **Statut :** risque technique traité au niveau code et tests; la disponibilité réelle des dépendances, la recette staging authentifiée et la validation production restent ouvertes sous R-05 et ne sont pas déduites de Git.
 - **REL-001 :** le correctif de rate limiting demeure rattaché à la branche d’intégration de la PR #323; il ne doit pas être déclaré en production avant fusion et validation de livraison.
 - **Aucune action externe :** aucun secret, paiement, déploiement, migration Supabase distante ou configuration de production n’a été modifié dans cette réconciliation.
+
+## 2026-12-01 — REL-002 — Décision fail-open confirmée
+
+- **Décision du fondateur :** Option A confirmée — maintenir provisoirement le fail-open actuel lorsque le RPC du compteur partagé échoue.
+- **Risque résiduel :** pendant une panne du store, les limites DDA de ces routes ne sont pas appliquées; l'événement `rate_limit_store_failed` est émis via le logger, mais sa collecte effective n'est pas démontrée dans le dépôt.
+- **Disponibilité :** le choix évite qu'une panne du seul compteur bloque tous les apprenants légitimes, notamment ceux qui partagent une IP. Il ne supprime pas le risque d'abus pendant la dégradation.
+- **Actions proposées :** confirmer la destination de télémétrie; mesurer les erreurs/latences agrégées sans PII; ajouter des tests contrôlés hors production; vérifier les protections Auth et edge réellement actives.
+- **Interdictions :** pas de bascule fail-closed, pas de changement de seuil, pas de nouveau service, pas de test de charge production ni de modification de configuration sans décision et PR distinctes.
+- **Statut :** fail-open conservé; revue à reprendre après collecte de données et validation d'un secours distribué. Aucun niveau de risque n'est déclaré fermé par cette décision.
+
