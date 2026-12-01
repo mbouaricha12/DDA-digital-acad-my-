@@ -54,3 +54,12 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Règle de reprise :** vérifier la branche, le SHA, les PR et l'état des tests avant de continuer. Les constats historiques doivent être revalidés dans le code et l'environnement.
 - **Prochaine action :** revue conjointe des PR #318 et #315; ensuite audit source-level reproductible du frontend, du BFF, des migrations Supabase, de la sécurité, de la CI, des tests et de la configuration de déploiement. Produire une matrice CONSTRUIT / PARTIEL / SIMULÉ / ABSENT / FUTUR avec preuves de code et de test.
 - **Actions externes non effectuées :** aucun merge, déploiement, paiement, activation de clé ou changement de permissions.
+
+
+## 2026-12-01 — Décisions fondateur intégrées à la préparation
+
+- **Décisions confirmées :** DDA Premium fixé à 15 000 FCFA/mois; DDA Business reporté à une phase ultérieure; priorité technique initiale confirmée = Reliability.
+- **Conséquence de pilotage :** la fiabilité devient le fil conducteur P0 de l'audit et des correctifs. Les parcours critiques à examiner en premier sont l'authentification/sessions, Academy Free, BFF, Supabase/RLS, paiements/webhooks et entitlements Premium, CI/tests, observabilité et rollback.
+- **Distinction des statuts :** le prix Premium n'est plus une hypothèse. Le prix historique Business de 25 000 FCFA/mois et le seuil de 500–1 000 abonnés restent des propositions non confirmées; aucun lancement ou chantier Business n'est déclenché.
+- **Limites :** cette mise à jour est documentaire. Aucun code applicatif, paiement, secret, paramètre de production, merge ou déploiement n'a été modifié ou déclenché.
+- **Prochaine étape :** synchroniser cette branche documentaire avec le main actuel après PR #318, puis relancer les checks avant revue fondatrice. Démarrer ensuite l'audit Reliability sur une branche dédiée, avec baseline et preuves reproductibles.
