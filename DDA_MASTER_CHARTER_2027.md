@@ -1,6 +1,6 @@
 # Darius Digital Academy — Master Charter 2027
 
-**Statut :** document directeur proposé, à maintenir avec les décisions du fondateur  
+**Statut :** document directeur de préparation; les décisions confirmées du fondateur prévalent sur les propositions  
 **Période d'exécution initiale :** 1 décembre 2026 – 28 février 2027  
 **Horizon économique et produit :** 2027–2028  
 **Dépôt de référence :** `mbouaricha12/DDA-digital-acad-my-`
@@ -55,10 +55,10 @@ Aucune migration de framework, de base de données ou d'hébergement n'est autor
 Une porte d'entrée utile : parcours d'introduction, leçons sélectionnées, progression de base et découverte de la méthode DDA. Les limites doivent être explicites et ne pas rendre l'expérience artificiellement inutilisable.
 
 ### 4.2 Academy — Premium
-Prix de référence envisagé : **15 000 FCFA/mois**, à confirmer dans les paramètres commerciaux avant activation publique. Périmètre : parcours avancés, contenus Premium, Labs et ressources autorisées, outils avancés et quotas adaptés. Ne promettre que ce qui est réellement livré.
+**Prix décidé par le fondateur : 15 000 FCFA/mois.** Cette décision commerciale est confirmée. L'activation publique reste conditionnée à la fiabilité du parcours, aux tests de paiement, à la sécurité des droits serveur, aux conditions commerciales et à la validation de release. Le prix décidé ne constitue pas une preuve que l'offre est déjà techniquement commercialisable. Périmètre : parcours avancés, contenus Premium, Labs et ressources autorisées, outils avancés et quotas adaptés. Ne promettre que ce qui est réellement livré.
 
 ### 4.3 DDA Business
-Offre future envisagée à **25 000 FCFA/mois**, distincte du Premium et destinée aux entrepreneurs, commerçants et professionnels. Elle pourra regrouper formation professionnelle, outils numériques, IA appliquée, automatisations et services métier. Ne pas la commercialiser avant validation du produit, de ses coûts et de son support. Seuil stratégique de lancement à réexaminer autour de 500 à 1 000 abonnés, sans en faire une règle technique rigide.
+**Décision du fondateur : DDA Business est reporté à une phase ultérieure.** Il reste dans la vision à long terme, mais n'est pas une priorité d'exécution ni une offre à commercialiser maintenant. Le prix de 25 000 FCFA/mois et le seuil de 500 à 1 000 abonnés restent des propositions non confirmées; ils ne doivent pas être utilisés comme décisions ni déclencher de développement dédié.
 
 ### 4.4 Règles Free / Premium / Business
 Les noms, prix, droits et quotas doivent provenir d'une configuration contrôlée et d'un modèle serveur. Les anciens documents peuvent contenir des noms d'offres historiques : ne pas les écraser silencieusement. Toute harmonisation commerciale nécessite une décision documentée.
@@ -168,7 +168,8 @@ Outil de production créative pour vidéos, démonstrations, publicités et supp
 
 ## 12. Feuille de route initiale
 
-### Décembre 2026 — Fiabiliser et préparer
+### Décembre 2026 — Fiabiliser et préparer (priorité technique confirmée : Reliability)
+- traiter la fiabilité comme priorité transversale P0 : stabilité des parcours existants, authentification/sessions, sécurité BFF et Supabase/RLS, intégrité des données, gestion d'erreurs, observabilité, CI/tests et reproductibilité des releases ;
 - audit source-level du frontend, BFF, migrations, sécurité, workflows et tests ;
 - cartographie des fonctionnalités réellement opérationnelles ;
 - validation des parcours Free et de l'authentification ;
@@ -200,7 +201,7 @@ Le calendrier est un cadre de pilotage. La sécurité et les dépendances réell
 
 Chaque élément du Build Register doit avoir un statut vérifiable : CONSTRUIT, PARTIEL, SIMULÉ, ABSENT ou FUTUR. Un statut CONSTRUIT doit être appuyé par code et test ; un statut opérationnel doit aussi être vérifié dans l'environnement cible.
 
-Toute décision structurante est enregistrée dans `DDA_DECISION_LOG.md`. Toute tâche possède un propriétaire, une priorité, des dépendances, des critères d'acceptation et une preuve de validation.
+Toute décision structurante est enregistrée dans le registre canonique `docs/DECISION_LOG.md`. Toute tâche possède un propriétaire, une priorité, des dépendances, des critères d'acceptation et une preuve de validation.
 
 ## 14. Critères de réussite
 
