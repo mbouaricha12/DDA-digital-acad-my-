@@ -42,10 +42,13 @@ Les données structurées présentes restent vérifiables et n’ajoutent ni avi
 
 Les contrats SEO/métadonnées (15 pages publiques : dix pages documentaires et cinq pages futures), sitemap/robots, JSON-LD (85 assertions), contenu public, pages autonomes sans JavaScript, Launch, structure de landing et `/commencer/` passent. Les contrôles Free/Premium, l’intégration et le runtime M1, les contrôles anti-fuite M1/Premium et la protection des ressources passent également. Le test d’acquisition de la landing passe avec 15 scénarios. Le harnais E2E complet passe avec **141 scénarios, 0 échec**. `node --check` sur les scripts modifiés et `git diff --check` passent.
 
-`package.json` ne définit aucune commande `build`; le dépôt publie les fichiers statiques déjà présents dans `dist/`. Aucun build ne pouvait être lancé sous le nom `npm run build`, et aucun déploiement n’a été déclenché. La branche est destinée à une PR SEO distincte; elle ne sera ni fusionnée ni déployée dans le cadre de ce travail. La mission PR #330 reste hors périmètre et la PR #245 n’a pas été modifiée.
+`package.json` ne définit aucune commande `build`; le dépôt publie les fichiers statiques déjà présents dans `dist/`. Aucun build ne pouvait être lancé sous le nom `npm run build`. La PR SEO distincte [#331](https://github.com/mbouaricha12/DDA-digital-acad-my-/pull/331) est ouverte contre `main` et reste non fusionnée. Le workflow Pages déclenché sur `pull_request` [14] vérifie les fichiers et téléverse un artefact d’aperçu; son job public `deploy` est limité aux événements `push` et `workflow_dispatch` [13]. Le contrôle Vercel signale séparément l’achèvement de l’aperçu de la PR [12]. Aucun déploiement public GitHub Pages ni déploiement de production n’a été effectué. La mission PR #330 reste hors périmètre et la PR #245 n’a pas été modifiée.
 
 ## References
 
+[12]: https://github.com/mbouaricha12/DDA-digital-acad-my-/pull/331 "PR SEO distincte numéro 331"
+[13]: https://github.com/mbouaricha12/DDA-digital-acad-my-/blob/fix/seo-public-copy-metadata-20261201/.github/workflows/pages.yml "Workflow de vérification et déploiement GitHub Pages"
+[14]: https://github.com/mbouaricha12/DDA-digital-acad-my-/actions/runs/46709366414 "Exécution du workflow Pages sur la PR SEO"
 [1]: https://developers.google.com/search/docs/crawling-indexing/robots/intro "Google Search Central robots.txt guide"
 [2]: https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag "Google Search Central robots meta directives"
 [3]: https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview "Google Search Central sitemap overview"
