@@ -4203,7 +4203,7 @@ document.getElementById('gate-unlock')?.addEventListener('click', () => {
   refreshMountedLessons();
   renderState();
   closeGate();
-  showToast('Démonstration Premium locale activée · aucun droit serveur.');
+  showToast('Aperçu Premium local ouvert · aucun droit serveur.');
   if (target) showView(target);
 });
 document.getElementById('gate-close')?.addEventListener('click', closeGate);
@@ -4239,7 +4239,7 @@ document.getElementById('premium-waitlist-join')?.addEventListener('click', () =
 // commercial product, price and production checkout have been validated.
 // The Chariow BFF integration remains available server-side and is tested
 // independently; this public CTA must not imply a completed subscription.
-// Contract wording retained for the dedicated trust regression: Premium · démonstration locale.
+// Contract wording: local Premium preview only; no payment or server entitlement is implied.
 function scrollToPremiumWaitlist() {
   requestAnimationFrame(() => revealLessonAnchor('premium-waitlist-panel')?.scrollIntoView({ behavior: prototypeState.preferences?.lowData ? 'auto' : 'smooth', block: 'start' }));
 }
@@ -4263,7 +4263,7 @@ document.getElementById('preview-premium').addEventListener('click', () => {
   mountPremiumLessons();
   mountPremiumLabLessons();
   renderState();
-  showToast('Démonstration Premium locale activée · aucun abonnement actif.');
+  showToast('Aperçu Premium local ouvert · aucun abonnement actif.');
 });
 document.getElementById('revert-free').addEventListener('click', () => {
   prototypeState = DDA.setPlan(prototypeState, 'free');

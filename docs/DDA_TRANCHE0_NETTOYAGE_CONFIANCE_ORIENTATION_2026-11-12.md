@@ -13,7 +13,7 @@
 |---|---|---|
 | Routes et routeur | KEEP | Aucune nécessité de modifier la navigation. |
 | M0, Journal, Terminal | KEEP | Fonctionnalités validées et hors périmètre. |
-| Entitlement local `setPlan` | KEEP / DISCLOSURE | Conservé comme démonstration pédagogique, mais libellés renforcés. |
+| Entitlement local `setPlan` | KEEP / DISCLOSURE | Conservé comme aperçu Premium local, avec libellés explicites sur l’absence de paiement et de droit serveur. |
 | Statut Membership | MODIFY | « État de l’accès » et mention explicite de l’absence de droit serveur. |
 | Orientation Free / Premium / Access | ADD | Bloc visible avant les actions de découverte. |
 | Paiement, checkout, prix | DEFER | Aucun flux de paiement opérationnel démontré. |
