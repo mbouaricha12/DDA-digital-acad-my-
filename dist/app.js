@@ -74,10 +74,11 @@ const LESSON_REGISTRY = Object.freeze([
     // M1.1 est authored dans son propre fichier (m1-1-lesson.js) et promue dans
     // le curriculum par dda-core.js quand ce fichier est chargé ; si le fichier
     // est absent, l'entrée reste inerte au lieu d'un rendu partiel.
-    // Matrice des droits CDCP-OS §4.2 (arbitrage D1 Option B) : M1+ réservé à
-    // l'offre Standard/Pro (advanced_modules).
+    // Contrat pédagogique validé : M1.1–M1.3 sont Free authentifié,
+    // séquentiels après M0.3. `advanced_modules` reste historique/compatibilité
+    // et ne constitue pas une permission runtime M1.
     id: 'M1.1', viewId: 'lesson-m11', suffix: 'm11', title: 'Pourquoi les prix évoluent ?', prerequisite: 'M0.3',
-    permission: 'advanced_modules',
+    permission: 'lesson_m01',
     quizBlock: 'm1-quiz', understoodScrollTo: 'm1-exercise-case-block',
     questions: [
       { role: 'practice', block: 'm1-buy-pressure', success: 'Bonne lecture du déséquilibre.' },
@@ -89,7 +90,7 @@ const LESSON_REGISTRY = Object.freeze([
   },
   {
     id: 'M1.2', viewId: 'lesson-m12', suffix: 'm12', title: 'Comment les ordres s’exécutent ?', prerequisite: 'M1.1',
-    permission: 'advanced_modules',
+    permission: 'lesson_m01',
     quizBlock: 'm12-quiz', understoodScrollTo: 'm12-slippage-case-block',
     questions: [
       { role: 'practice', block: 'm12-market-order', success: 'Bonne compréhension de l’ordre au marché.' },
@@ -104,7 +105,7 @@ const LESSON_REGISTRY = Object.freeze([
     // le curriculum par dda-core.js quand ce fichier est chargé ; si le fichier
     // est absent, l'entrée reste inerte au lieu d'un rendu partiel.
     id: 'M1.3', viewId: 'lesson-m13', suffix: 'm13', title: 'Comment les marchés s’organisent ?', prerequisite: 'M1.2',
-    permission: 'advanced_modules',
+    permission: 'lesson_m01',
     quizBlock: 'm13-quiz', understoodScrollTo: 'm13-exercise-case-block',
     questions: [
       { role: 'practice', block: 'm13-actor', success: 'Bonne lecture des rôles sur un marché organisé.' },
@@ -517,8 +518,7 @@ function mountLesson(entry) {
   if (entry.id === 'P2.2') main.insertAdjacentHTML('beforeend', '<section class="lesson-practice-handoff premium-handoff"><p class="eyebrow gold">Après les leçons</p><h3>Practice Lab — Build the Risk Plan</h3><p>Construis un plan dans un scénario pédagogique synthétique, puis fais vérifier ta décision.</p><button type="button" class="secondary-action" data-view="premium-lab">Ouvrir le Practice Lab <span>→</span></button></section>');
   main.dataset.ddaLessonMounted = 'true';
 }
-// Lot 2 (mandate §6 audit), extended by the docs/RISK_REGISTER.md R-04 fix
-// to advanced_modules: a gated lesson's real content now arrives from the
+// M1 content protection: the real lesson content arrives from the
 // authenticated BFF, never embedded in this public bundle. A learner can
 // reach this point with canUnlock(permission) true but the content
 // genuinely missing in exactly two honest cases: a local/pilot session
@@ -528,7 +528,7 @@ function mountLesson(entry) {
 // learner whose content fetch itself failed (network/BFF outage). Both get
 // this same honest message — never a fabricated placeholder that would
 // resemble the real lesson, and never a silently blank view.
-const GATED_CONTENT_LABELS = Object.freeze({ premium_track: 'Contenu Premium', advanced_modules: 'Contenu avancé' });
+const GATED_CONTENT_LABELS = Object.freeze({ premium_track: 'Contenu Premium' });
 function renderPremiumContentUnavailable(viewId, title, permission = 'premium_track') {
   const main = document.getElementById(`${viewId}-main`);
   if (!main || main.dataset.ddaLessonMounted === 'true' || main.dataset.ddaPremiumUnavailable === 'true') return;
@@ -541,10 +541,10 @@ function renderPremiumContentUnavailable(viewId, title, permission = 'premium_tr
   main.querySelectorAll('[data-view]').forEach(bindViewButton);
 }
 mountedLessons.forEach(entry => {
-  if ((entry.permission === 'premium_track' || entry.permission === 'advanced_modules') && !canUnlock(entry.permission)) return;
+  if (entry.permission === 'premium_track' && !canUnlock(entry.permission)) return;
   mountLesson(entry);
 });
-LESSON_REGISTRY.filter(entry => (entry.permission === 'premium_track' || entry.permission === 'advanced_modules') && !mountedLessons.some(m => m.id === entry.id)).forEach(entry => {
+LESSON_REGISTRY.filter(entry => entry.permission === 'premium_track' && !mountedLessons.some(m => m.id === entry.id)).forEach(entry => {
   if (canUnlock(entry.permission)) renderPremiumContentUnavailable(entry.viewId, entry.title, entry.permission);
 });
 function refreshMountedLessons() {
@@ -556,12 +556,12 @@ function refreshMountedLessons() {
     const main = document.getElementById(`${entry.viewId}-main`);
     const wasMounted = main?.dataset.ddaLessonMounted === 'true';
     mountLesson(entry);
-    // Matches mountPremiumLessons()/mountPremiumLabLessons(): a quiz's own
+    // Matches the Premium mount helpers: a quiz's own
     // correct-answer handler binds the [data-view] CTA inside the result
     // card it reveals, but every OTHER [data-view] button rendered upfront
     // by mountLesson() (module-toc links, "leçon précédente", a result
     // card for a lesson whose quiz hasn't been attempted yet, …) needs this
-    // bulk bind — missing here, an M1/advanced_modules lesson's result CTA
+    // bulk bind — missing here, a gated lesson's result CTA
     // stayed an inert, unbound button once mounted via this function.
     if (!wasMounted && main) {
       bindRegistryQuestions(entry);
@@ -939,8 +939,8 @@ const viewPermissions = {
   community: 'community', practice: 'practice', intelligence: 'intelligence', lab: 'lesson_m01',
   'premium-track': 'premium_track', 'premium-lab': 'premium_track', 'premium-assessment': 'premium_track',
   // Matrice des droits CDCP-OS §4.2 (arbitrage D1 validé, Option B) : M0 en
-  // Free (lesson_m01), M1+ réservé à l'offre Standard/Pro (advanced_modules) —
-  // dérivé du registre, jamais une liste parallèle écrite à la main.
+  // M0 et M1 sont Free authentifié (lesson_m01), dérivé du registre,
+  // jamais une liste parallèle écrite à la main.
   ...Object.fromEntries(LESSON_REGISTRY.map(entry => [entry.viewId, entry.permission || 'lesson_m01'])),
   // DDA Lab: LAB1-3 Free (lesson_m01), LAB4 + le projet final appartiennent à
   // DDA Premium (premium_track, réutilisé — aucun nouveau palier commercial).
@@ -4194,12 +4194,12 @@ document.getElementById('gate-unlock')?.addEventListener('click', () => {
   // R-04 fix (docs/RISK_REGISTER.md): M1.1-M1.3's real content now arrives
   // the same way Premium's does — fetched from the authenticated BFF into
   // window.DDAM1GoldenLesson/etc. and picked up by buildCurriculum() — but,
-  // unlike premium_track, advanced_modules had no refresh call wired into
-  // this handler, so an M1 lesson stayed permanently unmounted (empty
+  // unlike premium_track, M1 content is available to Free authentifié
+  // after the server-backed loader has returned (empty
   // #lesson-m1x-main) even after this same gate just unlocked it.
   // refreshMountedLessons() re-evaluates every LESSON_REGISTRY entry
   // against the now-current entitlements and mounts anything newly
-  // unlockable, advanced_modules included.
+  // unlockable M1 lessons included.
   refreshMountedLessons();
   renderState();
   closeGate();

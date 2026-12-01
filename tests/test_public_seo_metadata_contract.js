@@ -53,16 +53,16 @@ for (const slug of publicPages) {
 }
 
 const launch = fs.readFileSync(path.join(dist, 'launch', 'index.html'), 'utf8');
-const launchDescription = 'DDA : six leçons au catalogue, trois fondations M0 accessibles en Free et trois leçons M1 soumises au droit avancé correspondant.';
+const launchDescription = 'DDA : six leçons au catalogue, trois fondations M0 et trois leçons M1 accessibles en Free authentifié après progression séquentielle.';
 assert.equal(launch.match(/<meta name="description" content="([^"]+)"/)?.[1], launchDescription);
 assert.equal(launch.match(/<meta property="og:description" content="([^"]+)"/)?.[1], launchDescription);
 assert.equal(launch.match(/<meta name="twitter:description" content="([^"]+)"/)?.[1], launchDescription);
-assert.ok(launch.includes('Le catalogue comprend six leçons : trois fondations du module M0 sont accessibles en Free; trois leçons M1 supplémentaires nécessitent le droit avancé correspondant et ne font pas partie du périmètre Free actuel'));
+assert.ok(launch.includes('Le catalogue comprend six leçons : trois fondations du module M0, puis trois leçons M1 supplémentaires accessibles aux apprenants Free authentifiés après progression séquentielle'));
 assert.doesNotMatch(launch, /M0\.1|M1\.1|P2\.1|P2\.2/, 'unnecessary internal lesson IDs must not be exposed on /launch/');
 assert.doesNotMatch(launch, /Le parcours Free disponible comprend six leçons/i, 'the authored six-lesson catalogue must not be described as six Free lessons');
 const app = fs.readFileSync(path.join(dist, 'app.js'), 'utf8');
 for (const id of ['M1.1', 'M1.2', 'M1.3']) {
-  assert.match(app, new RegExp(`id: '${id}'[\\s\\S]{0,350}permission: 'advanced_modules'`), `${id}: public copy must follow its real advanced_modules entitlement`);
+  assert.match(app, new RegExp(`id: '${id}'[\\s\\S]{0,350}permission: 'lesson_m01'`), `${id}: M1 must use the Free authenticated lesson permission`);
 }
 const landing = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 const landingDescription = landing.match(/<meta name="description" content="([^"]+)"/)?.[1];
@@ -71,7 +71,8 @@ assert.ok(!descriptions.has(landingDescription), 'homepage description must be u
 assert.equal(landing.match(/<meta property="og:description" content="([^"]+)"/)?.[1], landingDescription);
 assert.equal(landing.match(/<meta name="twitter:description" content="([^"]+)"/)?.[1], landingDescription);
 assert.ok(landing.includes('DDA Free ouvre trois fondations pour comprendre les marchés'));
-assert.ok(landing.includes('ne font pas partie du parcours Free'));
+assert.ok(landing.includes('accessibles aux apprenants Free authentifiés après progression séquentielle'));
+assert.ok(!landing.includes('ne font pas partie du parcours Free'));
 // Hero reconception (2026-11-21, founder-approved): the figure photo is now
 // layered over a CSS/SVG fintech scene (globe + candlesticks + data-line),
 // not a single flat banner image. The SEO/accessibility requirement that

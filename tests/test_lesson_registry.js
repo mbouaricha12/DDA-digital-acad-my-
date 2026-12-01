@@ -258,7 +258,7 @@ test('registry declares the honest entitlement tier for each lesson (CDCP-OS §4
     } else if (entry.id.startsWith('P2.')) {
       assert.strictEqual(entry.permission, 'premium_track', `${entry.id} requires the dedicated Premium Track entitlement`);
     } else {
-      assert.strictEqual(entry.permission, 'advanced_modules', `${entry.id} requires Standard/Pro tier (advanced_modules)`);
+      assert.strictEqual(entry.permission, 'lesson_m01', `${entry.id} is Free authenticated (lesson_m01)`);
     }
   });
 });
