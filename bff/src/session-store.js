@@ -48,6 +48,8 @@ class MemorySessionStore {
     const current = now.toISOString();
     return [...this.sessions.values()].filter(row => !row.revoked_at && row.expires_at > current).length;
   }
+
+  async probe() { return true; }
 }
 
 class PostgrestSessionStore {
@@ -110,6 +112,11 @@ class PostgrestSessionStore {
     const range = response.headers?.get?.('content-range') || '';
     const match = /\/(\d+)$/.exec(range);
     return match ? Number(match[1]) : null;
+  }
+
+  async probe({ signal } = {}) {
+    await this.request('?select=session_id&limit=1', { method: 'GET', signal });
+    return true;
   }
 }
 
