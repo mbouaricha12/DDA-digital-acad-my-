@@ -89,6 +89,46 @@ Le script `scripts/check_production_availability.sh` vérifie aussi le site, `/v
 
 **Action proposée :** vérification en lecture seule de la table d'historique des migrations sur le projet Supabase autorisé, puis audit RLS distant. Aucune migration ne doit être appliquée dans le cadre de cette vérification.
 
+#### Résultat REL-005 — audit en lecture seule au 1er décembre 2026
+
+L'audit a été exécuté depuis la branche `audit/supabase-remote-state-20261201` au SHA `4c0dbab6a503c5cc0d017f9832e54a48a318ce1d`, correspondant à `origin/main`. Le dépôt contient exactement 13 fichiers SQL, de `0001` à `0013`. Aucun accès Supabase autorisé n'était disponible dans cette session : aucun CLI Supabase, token, URL de projet ou `DATABASE_URL` n'était configuré. Aucune requête distante n'a donc été exécutée et aucun état distant n'est simulé.
+
+**Légende :** `CONFIRMÉ` signifie confirmé par le contenu versionné; `NON VÉRIFIABLE` signifie qu'aucune preuve de la présence distante n'est disponible; `ÉCART IDENTIFIÉ` n'est utilisé que lorsqu'une divergence est démontrée; `ACTION REQUISE` désigne la preuve manquante à obtenir, pas une modification à appliquer.
+
+| Migration | Présente dans Git | Appliquée sur Supabase | Résultat |
+|---|---|---|---|
+| `0001_identity_sessions.sql` | Oui | Non vérifiable | CONFIRMÉE dans Git; état distant NON VÉRIFIABLE |
+| `0002_business_entities.sql` | Oui | Non vérifiable | CONFIRMÉE dans Git; état distant NON VÉRIFIABLE |
+| `0003_rls_and_privileges.sql` | Oui | Non vérifiable | CONFIRMÉE dans Git; état distant NON VÉRIFIABLE |
+| `0004_chariow_billing.sql` | Oui | Non vérifiable | CONFIRMÉE dans Git; état distant NON VÉRIFIABLE |
+| `0005_brvm_publications.sql` | Oui | Non vérifiable | CONFIRMÉE dans Git; état distant NON VÉRIFIABLE |
+| `0006_select_own_grants.sql` | Oui | Non vérifiable | CONFIRMÉE dans Git; état distant NON VÉRIFIABLE |
+| `0007_admin_roles.sql` | Oui | Non vérifiable | CONFIRMÉE dans Git; état distant NON VÉRIFIABLE |
+| `0008_rate_limiting.sql` | Oui | Non vérifiable | CONFIRMÉE dans Git; état distant NON VÉRIFIABLE |
+| `0009_instructor_roles_access_audit.sql` | Oui | Non vérifiable | CONFIRMÉE dans Git; état distant NON VÉRIFIABLE |
+| `0010_community_posts.sql` | Oui | Non vérifiable | CONFIRMÉE dans Git; état distant NON VÉRIFIABLE |
+| `0011_entitlements.sql` | Oui | Non vérifiable | CONFIRMÉE dans Git; état distant NON VÉRIFIABLE |
+| `0012_resources.sql` | Oui | Non vérifiable | CONFIRMÉE dans Git; état distant NON VÉRIFIABLE |
+| `0013_resources_storage_policy.sql` | Oui | Non vérifiable | CONFIRMÉE dans Git; état distant NON VÉRIFIABLE |
+
+**Matrice RLS des tables sensibles :** la colonne Git décrit uniquement les déclarations versionnées; elle ne constitue pas une observation du projet Supabase.
+
+| Table/objet sensible | RLS/politiques déclarées dans Git | Présence distante | Résultat |
+|---|---|---|---|
+| `dda_profiles`, `dda_sessions` | RLS; lecture propriétaire; profil modifiable uniquement sur `display_name`; privilèges navigateur restreints | Non vérifiable | CONFIRMÉ dans Git; NON VÉRIFIABLE distant |
+| `memberships`, `onboarding`, `lesson_progress`, `terminal_state` | RLS; lecture propriétaire authentifiée; écritures navigateur révoquées | Non vérifiable | CONFIRMÉ dans Git; NON VÉRIFIABLE distant |
+| `journal_entries`, `journal_plans`, `premium_progress`, `preferences` | RLS; lecture propriétaire authentifiée; écritures navigateur révoquées | Non vérifiable | CONFIRMÉ dans Git; NON VÉRIFIABLE distant |
+| `audit_events` | RLS; lecture navigateur refusée; accès serveur prévu | Non vérifiable | CONFIRMÉ dans Git; NON VÉRIFIABLE distant |
+| `dda_billing_deliveries`, `dda_billing_memberships` | RLS; livraisons sans accès navigateur; lecture membre explicitement déclarée | Non vérifiable | CONFIRMÉ dans Git; NON VÉRIFIABLE distant |
+| `dda_brvm_sources`, `dda_brvm_documents`, `dda_brvm_audit_events` | RLS; accès anon/authenticated refusé; privilèges directs révoqués | Non vérifiable | CONFIRMÉ dans Git; NON VÉRIFIABLE distant |
+| `dda_brvm_publications` | Projection publique versionnée; accès direct anon/authenticated révoqué; lecture service-role | Non vérifiable | CONFIRMÉ dans Git; NON VÉRIFIABLE distant |
+| `dda_admin_roles` | RLS; deny-all navigateur; attribution hors bande documentée | Non vérifiable | CONFIRMÉ dans Git; NON VÉRIFIABLE distant |
+| `dda_rate_limit_counters` | RLS; accès navigateur refusé; fonction de comptage réservée au service-role | Non vérifiable | CONFIRMÉ dans Git; NON VÉRIFIABLE distant |
+| `dda_community_posts`, `dda_entitlements`, `dda_resources` | RLS; accès anon/authenticated refusé; accès via BFF/service-role | Non vérifiable | CONFIRMÉ dans Git; NON VÉRIFIABLE distant |
+| `storage.objects` — bucket `dda-resources` | Politique restrictive versionnée refusant l'accès navigateur au bucket | Non vérifiable | CONFIRMÉ dans Git; NON VÉRIFIABLE distant |
+
+**Classement et action :** aucun écart distant n'est démontré. L'application de `0001` à `0013` et l'état réel des politiques RLS sont `NON VÉRIFIABLES`. `ACTION REQUISE` : fournir ou activer un accès de lecture autorisé permettant d'interroger l'historique des migrations et les catalogues RLS, puis rattacher les résultats à un nouveau SHA; ne pas appliquer de migration dans cette étape.
+
 ## 5. PR concurrentes et isolation
 
 PR ouvertes observées pendant la revue :
@@ -142,3 +182,17 @@ PR ouvertes observées pendant la revue :
 - REL-003 est présent dans `main` via la fusion de la PR #324 (`d9ab5356287107e8077588782cc6f6a45e48347c`), sans duplication dans la branche d’intégration.
 - La branche `integration/reliability-governance-20261201` a intégré ce `main` par un merge non destructif, sans conflit et sans réécriture des historiques des PR sources.
 - Les propositions commerciales, le prix Premium, le report de DDA Business et les limites de validation distante restent inchangés.
+
+## 10. Réconciliation post-fusion — PR #323 et REL-001 (1er décembre 2026)
+
+**Référence Git vérifiée :** la PR #323 est fusionnée dans `main` au commit `4c0dbab6a503c5cc0d017f9832e54a48a318ce1d` (fusion le 1er décembre 2026 à 02:44:27 UTC).
+
+- **REL-001 — statut Git :** les règles `password-reset-exchange` et `password-reset-verify`, ainsi que les assertions de contrat ajoutées pour vérifier la couverture des routes, sont intégrées dans `main` via la PR #323. Les mentions précédentes de ce rapport indiquant que le correctif restait proposé dans la PR #323 sont historiques et sont supersédées par cette note.
+- **Limite :** cette confirmation porte sur l'intégration dans le dépôt. Elle ne prouve pas le déploiement effectif, la configuration runtime ni le comportement en production.
+- **REL-002 :** le comportement fail-open n'a pas été modifié par REL-001 et reste un arbitrage indépendant.
+- **R-07 :** le risque de rate limiter en mémoire par instance demeure distinct et nécessite la confirmation du nombre réel d'instances et de l'architecture de déploiement.
+- **REL-005 :** l'inventaire de 13 migrations et la matrice RLS décrivent le contenu versionné. Leur application effective sur Supabase et la présence distante des politiques restent **NON VÉRIFIABLES** en l'absence d'accès de lecture autorisé.
+- **État des PR :** la PR #326 porte la présente réconciliation documentaire et reste ouverte/non fusionnée au moment de cette mise à jour.
+
+Cette note ne modifie aucun constat historique, aucune décision produit et aucun code applicatif. Elle ne constitue ni une validation staging/production, ni une autorisation de migration ou de déploiement.
+
