@@ -2,6 +2,8 @@
 
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
 const { createBff } = require('../bff/src/app');
 const { MemorySessionStore } = require('../bff/src/session-store');
 const { PostgrestRateLimiter, checkAuthRateLimit, RULES } = require('../bff/src/rate-limiter');
@@ -29,6 +31,7 @@ function makeAuth() {
     async verifyEmail() { return {}; },
     async login({ email, password }) { calls.push(['login', email]); if (password === 'wrong') throw Object.assign(new Error('invalid'), { status: 400 }); return { user: { id: 'user-1' }, access_token: 'a', refresh_token: 'r' }; },
     async requestPasswordReset(email) { calls.push(['recover', email]); },
+    async verifyRecoveryToken() { calls.push(['recover-verify']); throw Object.assign(new Error('invalid token'), { status: 400 }); },
     async confirmPasswordReset() { calls.push(['recover-confirm']); return {}; }
   };
 }
@@ -45,6 +48,17 @@ function request(server, method, path, { body } = {}) {
 }
 
 (async () => {
+  // Every auth route wired in the BFF must have an explicit policy. This prevents
+  // route-name drift from silently turning the limiter into an allow-all no-op.
+  {
+    const appSource = fs.readFileSync(path.join(__dirname, '../bff/src/app.js'), 'utf8');
+    const wiredRoutes = [...appSource.matchAll(/checkAuthRateLimit\(rateLimiter,\s*'([^']+)'/g)].map(match => match[1]);
+    assert.ok(wiredRoutes.length > 0, 'the BFF must expose auth rate-limit wiring');
+    for (const route of wiredRoutes) {
+      assert.ok(Object.hasOwn(RULES, route), \`BFF auth route "\${route}" must have an explicit RULES entry\`);
+    }
+  }
+
   // 1. checkAuthRateLimit scopes every bucket by IP *and* identifier (never IP alone),
   // so two different legitimate learners sharing an IP (mobile/CGNAT, office VPN) never
   // block each other — this was the core risk flagged by the audit.
@@ -128,6 +142,25 @@ function request(server, method, path, { body } = {}) {
       const blocked = await request(server, 'POST', '/v1/auth/register', { body: { email: 'pilot@example.com', password: 'a-strong-password-12', display_name: 'A' } });
       assert.equal(blocked.status, 429);
       assert.equal(blocked.body.code, 'rate_limited');
+
+      // Recovery exchange/verification endpoints must also enforce their configured
+      // per-IP limits. Missing PKCE/invalid tokens still return 400 before the limit;
+      // the next request after the threshold must return 429.
+      const recoveryRoutes = [
+        { key: 'password-reset-exchange', path: '/v1/auth/password-reset/exchange', body: { code: 'valid-looking-recovery-code-12345' } },
+        { key: 'password-reset-verify', path: '/v1/auth/password-reset/verify', body: { token: 'valid-looking-recovery-token-1234567890' } }
+      ];
+      for (const route of recoveryRoutes) {
+        const rule = RULES[route.key];
+        assert.ok(rule, \`\${route.key} must have a configured rule\`);
+        for (let i = 0; i < rule.limit; i++) {
+          const withinLimit = await request(server, 'POST', route.path, { body: route.body });
+          assert.notEqual(withinLimit.status, 429, \`\${route.key} attempt \${i + 1} should remain within its limit\`);
+        }
+        const blockedRecovery = await request(server, 'POST', route.path, { body: route.body });
+        assert.equal(blockedRecovery.status, 429, \`\${route.key} must block the request after its limit\`);
+        assert.equal(blockedRecovery.body.code, 'rate_limited');
+      }
 
       // Content/health routes carry no rate rule and are never limited, however many calls.
       for (let i = 0; i < RULES.register.limit + 5; i++) {
