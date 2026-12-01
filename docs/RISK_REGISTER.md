@@ -53,3 +53,10 @@ La PR #321 a été fusionnée dans `main` au commit `d11fcda7e9767e7b4e29f1c4dda
 - **Ressources demandées :** AlphaX RELAY, BC Colour Trend, Boom & Crash Volatility Quality MTF, calendrier économique, Daily News / FreeForexIndic et SMC BOT PRO ne sont pas déclarées actives dans le catalogue local vérifié. Ne pas les annoncer comme disponibles avant création/publication contrôlée, fichier privé présent et test d’accès serveur.
 - **Captures :** quatre PNG sont conservés sous `artifacts/p4-premium/` comme preuves de preview locale; elles ne remplacent pas une recette staging authentifiée ou une validation commerciale.
 - **Limites inchangées :** paiement réel supervisé, confirmation du webhook enregistré dans Chariow, disponibilité Supabase/BFF distante, migrations distantes et déploiement restent hors de cette passe et nécessitent autorisation explicite.
+
+
+## 2026-12-01 — Preuve visuelle Free/Premium
+
+Risque traité : la zone commerciale Free/Premium manquait de hiérarchie visuelle responsive et le bundle minifié chargé par la landing n’intégrait pas les règles de finition de la source CSS. État : corrigé dans la branche de travail ; `dist/alpha-polish.min.css` est maintenant aligné avec `dist/alpha-polish.css`. Les captures locales avant/après aux largeurs 390, 430 et 1366 px montrent la carte Premium, son prix, le ruban, le CTA doré et la note de non-activation.
+
+Limite restante : cette preuve ne vaut pas validation de production, de staging authentifié, de paiement Chariow réel ou de webhook distant. Le risque commercial Premium R-03 reste donc ouvert jusqu’aux contrôles externes autorisés.

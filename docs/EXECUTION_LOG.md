@@ -96,3 +96,14 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Régression complète :** `node tests/run.js` — **141 passés, 0 échec**.
 - **Catalogue Premium :** aucune des six ressources demandées n’est déclarée comme publiée dans le catalogue local sans preuve serveur/fichier; aucune n’a été présentée comme active. Le BFF conserve la vérification serveur et le refus honnête si le fichier manque.
 - **Installation locale :** Playwright et Chromium installés dans le sandbox uniquement; aucun secret, migration distante, configuration Chariow/Supabase ou production modifié.
+
+
+## 2026-12-01 — Finition visuelle ciblée Free/Premium — preview locale
+
+Base et périmètre : branche `feat/p4-premium-chariow-entitlements-20261201`, base `36b7d63f344956d27f56cf5d6be1af0b36ec2492`. Seules `dist/index.html`, `dist/alpha-polish.css` et le bundle réellement chargé `dist/alpha-polish.min.css` ont été touchés dans la zone `#landing-free`.
+
+La carte Premium est désormais dominante avec halo et ruban « Le plus complet », ses avantages sont organisés en tuiles, le CTA est doré, le statut Free est explicite et une synthèse en trois repères est placée sous les cartes. Aucun CTA, route, événement analytics ou entitlement n’a été renommé.
+
+L’affichage vérifié est exactement `15 000 FCFA/mois`. Premium reste présenté comme un aperçu et la note `Aucun paiement ni abonnement n’est activé sur cette landing.` reste visible. Les captures avant/après aux largeurs 390, 430 et 1366 px sont conservées dans `artifacts/premium-visual-20261201/`, avec des captures ciblées `free-premium-*.png`.
+
+Les contrôles ciblés donnent un overflow horizontal de `0 px` aux trois largeurs. Le CTA Premium conserve `data-analytics="landing_cta_premium"` et `data-funnel-position="premium"`; le CTA mobile conserve `landing_cta_mobile_sticky`. Cette preuve est locale Chromium uniquement : aucun merge, déploiement, paiement réel, modification Chariow, secret, migration distante ou changement d’entitlement n’a été effectué dans cette tranche.
