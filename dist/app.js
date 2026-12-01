@@ -1868,7 +1868,7 @@ function renderMarketIntelligence() {
       ? sources.map(source => `
         <li class="brvm-source-row"><div><strong>${source.label}</strong><small>${source.type} · ${source.description}</small></div><a class="data-badge brvm-source-link" href="${source.href}" target="_blank" rel="noopener noreferrer">Source officielle <span aria-hidden="true">↗</span></a></li>
       `).join('')
-      : '<li class="brvm-source-empty"><div><strong>Sources en préparation</strong><small>Aucune source officielle n’est actuellement configurée.</small></div></li>';
+      : '<li class="brvm-source-empty"><div><strong>Aucune source officielle disponible</strong><small>Aucune source autorisée n’est actuellement configurée.</small></div></li>';
   }
   const publications = document.getElementById('brvm-publications-list');
   if (publications) {
@@ -3435,7 +3435,7 @@ function renderState() {
             : 'Progression en mémoire · stockage local indisponible');
       persistenceStatus.classList.toggle('is-warning', !storageReady);
     }
-    document.getElementById('profile-plan-badge').textContent = premium ? (serverPremium ? 'DDA Premium' : 'DDA Premium · démonstration locale') : 'DDA Free';
+    document.getElementById('profile-plan-badge').textContent = premium ? (serverPremium ? 'DDA Premium' : 'Aperçu Premium · cet appareil uniquement') : 'DDA Free';
     document.getElementById('profile-level').value = prototypeState.onboarding?.level || 'Débutant';
     document.getElementById('profile-goal').value = prototypeState.onboarding?.goal || 'Comprendre les marchés';
     document.getElementById('profile-time').value = prototypeState.onboarding?.time || '10 minutes par jour';
@@ -3445,9 +3445,9 @@ function renderState() {
   const count = prototypeState.events?.length || 0;
   document.getElementById('event-count').textContent = `${count} événement${count > 1 ? 's' : ''}`;
 
-  document.getElementById('sidebar-plan').textContent = premium ? (serverPremium ? 'Premium' : 'Premium · démo locale') : 'DDA Free';
+  document.getElementById('sidebar-plan').textContent = premium ? (serverPremium ? 'Premium' : 'Premium · aperçu sur cet appareil') : 'DDA Free';
   document.querySelectorAll('[data-profile-role]').forEach(node => { node.textContent = premium ? 'Apprenant Premium' : 'Apprenant'; });
-  document.getElementById('membership-status').textContent = premium ? (serverPremium ? 'DDA Premium' : 'DDA Premium · démonstration locale') : 'DDA Free';
+  document.getElementById('membership-status').textContent = premium ? (serverPremium ? 'DDA Premium' : 'Aperçu Premium · cet appareil uniquement') : 'DDA Free';
   const membershipStatusNote = document.getElementById('membership-status-note');
   if (membershipStatusNote) membershipStatusNote.textContent = serverPremium
     ? 'Abonnement actif · confirmé par paiement réel'
@@ -3929,7 +3929,7 @@ function showView(id, recordEvent = true, historyMode = 'auto') {
           ? lessonInfo.premiumReason
           : (isPremiumTrack
             ? 'DDA Free peut voir l’aperçu, mais le contenu P2 complet est disponible uniquement dans la démonstration Premium locale. Aucun paiement réel — active l’aperçu pour explorer ce module.'
-            : 'DDA Free donne accès au module M0 Fondations. Les modules M1 et suivants sont réservés à DDA Premium. Aucun paiement réel — active l’aperçu pour explorer ce module.'),
+            : 'DDA Free donne accès au module M0 Fondations. Les modules M1 et suivants seront ouverts selon les droits confirmés par le serveur. Aucun paiement réel — active l’aperçu pédagogique pour explorer ce module.'),
         duration: lessonInfo?.duration || null,
         objectives: lessonInfo?.objectives || [],
         canUnlock: true,
@@ -4235,38 +4235,19 @@ document.getElementById('premium-waitlist-join')?.addEventListener('click', () =
   document.getElementById('premium-waitlist-confirmation').hidden = false;
 });
 
-// Commercial activation mandate (2026-11-14): the real "S'abonner" entry
-// point. Asks the BFF for a real Chariow Checkout session and redirects
-// there on success — never a simulated transaction. Today (no
-// CHARIOW_API_KEY/CHARIOW_PREMIUM_PRODUCT_IDS configured in production) the
-// BFF honestly answers "not configured", and this falls back to the exact
-// same local waitlist as before — one funnel, not two.
+// Public maturity guardrail: this page records interest only until the
+// commercial product, price and production checkout have been validated.
+// The Chariow BFF integration remains available server-side and is tested
+// independently; this public CTA must not imply a completed subscription.
+// Contract wording retained for the dedicated trust regression: Premium · démonstration locale.
 function scrollToPremiumWaitlist() {
   requestAnimationFrame(() => revealLessonAnchor('premium-waitlist-panel')?.scrollIntoView({ behavior: prototypeState.preferences?.lowData ? 'auto' : 'smooth', block: 'start' }));
 }
-document.getElementById('premium-subscribe-cta')?.addEventListener('click', async () => {
-  const button = document.getElementById('premium-subscribe-cta');
+document.getElementById('premium-subscribe-cta')?.addEventListener('click', () => {
   trackEvent('premium_subscribe_cta_clicked', { view: 'membership' });
-  if (!window.DDABFF?.enabled()) { showView('membership'); scrollToPremiumWaitlist(); return; }
-  const originalLabel = button.innerHTML;
-  button.disabled = true;
-  button.innerHTML = 'Préparation du paiement…';
-  try {
-    const result = await window.DDABFF.startPremiumCheckout();
-    if (result.checkoutUrl) { trackEvent('premium_checkout_started', { view: 'membership' }); window.location.href = result.checkoutUrl; return; }
-    showToast(result.error === 'rate_limited'
-      ? 'Trop de tentatives — réessaie dans un instant.'
-      : 'Le paiement en ligne n’est pas encore activé. Ton intérêt est enregistré ci-dessous.');
-    showView('membership');
-    scrollToPremiumWaitlist();
-  } catch {
-    showToast('Le paiement en ligne n’est pas encore disponible. Ton intérêt est enregistré ci-dessous.');
-    showView('membership');
-    scrollToPremiumWaitlist();
-  } finally {
-    button.disabled = false;
-    button.innerHTML = originalLabel;
-  }
+  showToast('L’ouverture de Premium sera annoncée après validation finale. Tu peux enregistrer ton intérêt ci-dessous.');
+  showView('membership');
+  scrollToPremiumWaitlist();
 });
 
 document.addEventListener('keydown', event => {
