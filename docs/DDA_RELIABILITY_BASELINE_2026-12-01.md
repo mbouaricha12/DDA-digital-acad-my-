@@ -182,3 +182,17 @@ PR ouvertes observées pendant la revue :
 - REL-003 est présent dans `main` via la fusion de la PR #324 (`d9ab5356287107e8077588782cc6f6a45e48347c`), sans duplication dans la branche d’intégration.
 - La branche `integration/reliability-governance-20261201` a intégré ce `main` par un merge non destructif, sans conflit et sans réécriture des historiques des PR sources.
 - Les propositions commerciales, le prix Premium, le report de DDA Business et les limites de validation distante restent inchangés.
+
+## 10. Réconciliation post-fusion — PR #323 et REL-001 (1er décembre 2026)
+
+**Référence Git vérifiée :** la PR #323 est fusionnée dans `main` au commit `4c0dbab6a503c5cc0d017f9832e54a48a318ce1d` (fusion le 1er décembre 2026 à 02:44:27 UTC).
+
+- **REL-001 — statut Git :** les règles `password-reset-exchange` et `password-reset-verify`, ainsi que les assertions de contrat ajoutées pour vérifier la couverture des routes, sont intégrées dans `main` via la PR #323. Les mentions précédentes de ce rapport indiquant que le correctif restait proposé dans la PR #323 sont historiques et sont supersédées par cette note.
+- **Limite :** cette confirmation porte sur l'intégration dans le dépôt. Elle ne prouve pas le déploiement effectif, la configuration runtime ni le comportement en production.
+- **REL-002 :** le comportement fail-open n'a pas été modifié par REL-001 et reste un arbitrage indépendant.
+- **R-07 :** le risque de rate limiter en mémoire par instance demeure distinct et nécessite la confirmation du nombre réel d'instances et de l'architecture de déploiement.
+- **REL-005 :** l'inventaire de 13 migrations et la matrice RLS décrivent le contenu versionné. Leur application effective sur Supabase et la présence distante des politiques restent **NON VÉRIFIABLES** en l'absence d'accès de lecture autorisé.
+- **État des PR :** la PR #326 porte la présente réconciliation documentaire et reste ouverte/non fusionnée au moment de cette mise à jour.
+
+Cette note ne modifie aucun constat historique, aucune décision produit et aucun code applicatif. Elle ne constitue ni une validation staging/production, ni une autorisation de migration ou de déploiement.
+
