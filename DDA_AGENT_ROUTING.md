@@ -22,7 +22,7 @@ Avant toute modification, l'agent annonce : mission, SHA réel de base, branche 
 ## 2. Parcours par mission
 
 ### A. Chef de projet / architecte / intégrateur
-**Lire :** `docs/PROJECT_STATUS.md`, `docs/DECISION_LOG.md`, `docs/EXECUTION_LOG.md`, `docs/RISK_REGISTER.md`, `DDA_MASTER_CHARTER_2027.md`, `DDA_EXECUTION_BACKLOG_2026-12_2027-02.md`, `DDA_MASTER_SPEC_AUDIT_2026-11-10.md`, `DDA_STRUCTURE_GUARDRAILS.md`, `docs/DDA_MULTI_AGENT_HANDOFF_2026-11-18.md`.  
+**Lire :** `docs/PROJECT_STATUS.md`, `docs/DECISION_LOG.md`, `docs/EXECUTION_LOG.md`, `docs/RISK_REGISTER.md`, `DDA_MASTER_SPEC_AUDIT_2026-11-10.md`, `DDA_STRUCTURE_GUARDRAILS.md`, `docs/DDA_MULTI_AGENT_HANDOFF_2026-11-18.md`. **Consulter la charte et le backlog 2027 uniquement s’ils existent sur la branche cible** (`DDA_MASTER_CHARTER_2027.md`, `DDA_EXECUTION_BACKLOG_2026-12_2027-02.md`); s’ils ne sont présents que dans une PR ouverte, les traiter comme propositions non fusionnées, jamais comme prérequis exécutables sur `main`.  
 **Consulter si besoin :** `DDA_PRODUCT_MASTER_BLUEPRINT_V2.md`, `DDA_MASTER_BUILD_REGISTER.md`, `DDA_LAUNCH_CLARITY_AND_COMMERCIAL_SCOPE.md`, rapports spécialisés des lots actifs.  
 **Sortie :** plan séquencé, dépendances, conflits, owners, critères d'acceptation et état de reprise.  
 **Interdit :** trancher une décision produit/commerciale non approuvée.
