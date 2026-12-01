@@ -70,7 +70,7 @@
     '.experience-flow li', '.landing-product > *', '.product-window', '.product-index article',
     '.landing-proof > *', '.proof-composition > *', '.proof-principles li', '.landing-ecosystem > *',
     '.domain-rail article', '.landing-institution > div', '.landing-demo-grid article',
-    '.landing-problem-list li', '.landing-steps-list li', '.landing-plan-card', '.landing-guardrails > *',
+    '.landing-problem-list li', '.landing-steps-list li', '.landing-guardrails > *',
     '.landing-final-cta > *',
     // Sections added after this reveal system was first wired (DDA Lab/Resources/
     // Testimonials, FAQ, differentiation/mission bands) never got added to the
