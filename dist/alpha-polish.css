@@ -4055,3 +4055,11 @@ body:has(#dashboard.view.active) .topbar{
 .resource-library-category{margin-top:22px}
 .resource-library-category:first-child{margin-top:0}
 .resource-library-category-title{font-size:1rem;font-weight:700;letter-spacing:.01em;margin-bottom:10px;padding-left:14px;border-left:2px solid var(--dda-gold,#C99A45)}
+
+/* Membership UX release candidate: keep the offer zone close to the orientation copy. */
+#membership > .section-intro{margin-bottom:18px}
+#membership > .section-intro h1{margin-bottom:10px}
+#membership .membership-status-line{margin-bottom:16px}
+#membership .trust-orientation-panel{margin-bottom:16px}
+@media (min-width:900px){#membership > .section-intro{max-width:780px;margin-bottom:22px}}
+#membership .plan-card[data-reveal]{opacity:1;transform:none;transition:none}
