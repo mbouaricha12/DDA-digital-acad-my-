@@ -13,7 +13,7 @@ Ce backlog organise les chantiers. Décisions confirmées du fondateur : Premium
 
 **Acceptation :** l'agent comprend les instructions, produit une branche/PR, exécute les tests demandés, consigne ses résultats et reprend à partir du `docs/EXECUTION_LOG.md`.
 
-## Lot 1 — Reliability : audit technique vérifiable (P0, priorité fondatrice)
+## Lot 1A — Reliability : baseline et priorisation des risques (P0, priorité fondatrice)
 - [ ] Établir une baseline reproductible de la stabilité de main : CI, tests, build, disponibilité et erreurs observables.
 - [ ] Identifier les parcours critiques et leurs modes de défaillance : authentification, Academy Free, BFF, Supabase/RLS, billing/webhooks et droits Premium.
 - [ ] Prioriser les risques selon impact utilisateur, sécurité, intégrité des données et possibilité de récupération.
@@ -21,7 +21,7 @@ Ce backlog organise les chantiers. Décisions confirmées du fondateur : Premium
 
 **Acceptation :** baseline datée et reproductible, risques classés, critères de fiabilité mesurables et plan de correction validé avant modification.
 
-## Lot 1 — Audit technique vérifiable (P0)
+## Lot 1B — Cartographie technique vérifiable (P0)
 - [ ] Inventorier les routes et parcours frontend.
 - [ ] Cartographier les modules et dépendances de dist/.
 - [ ] Cartographier les routes, middlewares et services BFF.
@@ -108,13 +108,13 @@ Ce backlog organise les chantiers. Décisions confirmées du fondateur : Premium
 
 ## Ordre de livraison proposé
 1. Lot 0 : gouvernance et continuité agent.
-2. Reliability (baseline + audit source-level) comme fil conducteur P0.
+2. Lots 1A et 1B : baseline Reliability et cartographie technique source-level.
 3. Lot 2 : identité, sécurité et parcours Free.
-3. Lot 3.
-4. Lot 4.
-5. Lot 5.
-6. Lot 6.
-7. Lot 7.
-8. Lot 8 après validation de son déclencheur.
+4. Lot 3.
+5. Lot 4.
+6. Lot 5.
+7. Lot 6.
+8. Lot 7.
+9. Lot 8 après validation de son déclencheur.
 
 Aucune tâche n'est considérée comme terminée sans preuve de code, test ou validation opérationnelle correspondant à son niveau.
