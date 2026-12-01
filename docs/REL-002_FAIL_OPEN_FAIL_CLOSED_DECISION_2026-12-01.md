@@ -104,3 +104,44 @@ Le fondateur doit confirmer l'une des orientations suivantes :
 - **C — Politique différenciée**, avec conception et preuve d'une protection de secours distribuée avant activation.
 
 **État actuel :** aucune décision n'est encore enregistrée. Le comportement fail-open existant reste inchangé.
+
+## 8. Décision du fondateur — Option A confirmée (1er décembre 2026)
+
+**Décision confirmée : OPTION A — maintenir le fail-open provisoirement.**
+
+Le comportement actuel de `PostgrestRateLimiter.allow()` reste donc la politique retenue à ce stade :
+- si le RPC de compteur échoue, le BFF journalise l'événement `rate_limit_store_failed` et autorise la requête;
+- si le store répond explicitement que le quota est dépassé, la requête reste refusée selon la règle configurée;
+- aucun basculement global en fail-closed n'est autorisé par cette décision.
+
+Cette confirmation est une décision de disponibilité provisoire, pas une déclaration que le risque d'abus est supprimé ni que le service de compteur est toujours disponible.
+
+### Suite autorisée — préparation, pas déploiement
+
+**Phase 1 — observabilité minimale**
+1. Définir des métriques sans données personnelles : compteur d'échecs par classe d'erreur, compteur de réponses store non-2xx, compteur de refus quota, durée/latence RPC et taux d'erreur agrégé.
+2. Ne jamais journaliser email, IP brute, token, code de récupération, clé, URL contenant des données sensibles ou corps de requête.
+3. Vérifier si l'événement actuel `rate_limit_store_failed` est effectivement collecté et consultable; le code qui appelle `logger` ne prouve pas à lui seul une destination de télémétrie configurée.
+4. Définir seuils d'alerte et durée d'observation après identification de la destination de logs/métriques et de sa disponibilité réelle.
+
+**Phase 2 — tests contrôlés hors production**
+1. Ajouter/renforcer des tests déterministes pour timeout, réseau indisponible, HTTP 5xx, JSON invalide, refus quota et retour à la normale.
+2. Vérifier que l'échec du store garde le fail-open et que le refus explicite du store reste un 429 au niveau des routes.
+3. Tester plusieurs instances simulées et la concurrence; ne pas utiliser un `Map` local comme preuve de protection distribuée.
+4. Vérifier le comportement sur des utilisateurs partageant une IP, sans enregistrer leurs données personnelles.
+
+**Phase 3 — revue des protections externes**
+- Vérifier, avec accès autorisé, les limites natives Auth, les protections edge/WAF et les paramètres réellement actifs.
+- Distinguer les protections documentées, les protections configurées et les protections effectivement observées.
+- Proposer une politique différenciée uniquement avec données de télémétrie et une solution de secours distribuée validée.
+
+### Garde-fous maintenus
+
+- Pas de modification de code ou de seuil dans cette décision.
+- Pas de changement de configuration, secret, migration, RLS, fournisseur ou infrastructure.
+- Pas de test de charge ou de simulation contre la production.
+- Pas de déploiement ni d'action sur les comptes apprenants.
+- Toute instrumentation ou modification de code future devra être soumise dans une PR isolée, testée et approuvée avant livraison.
+
+**Statut final REL-002 :** arbitrage fondateur enregistré; Option A provisoire confirmée. L'implémentation existante reste inchangée. La préparation de l'observabilité et des tests hors production constitue la prochaine mission proposée, pas une autorisation de modifier la production.
+
