@@ -24,6 +24,7 @@ const { PostgrestResourcesStore } = require('./premium-resources-store');
 const { SupabaseStorageAdapter } = require('./resources-storage');
 const { trackServerEvent } = require('./analytics');
 const { aiAssistantFromEnv } = require('./ai-assistant');
+const { createReadinessProbe } = require('./readiness');
 
 function buildHandler(env = process.env) {
   const config = configFromEnv(env);
@@ -54,7 +55,22 @@ function buildHandler(env = process.env) {
   const resourceFileStorage = new SupabaseStorageAdapter({ supabaseUrl: env.SUPABASE_URL, serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY });
   const resourceUploadMaxBytes = Number(env.RESOURCE_UPLOAD_MAX_BYTES) > 0 ? Number(env.RESOURCE_UPLOAD_MAX_BYTES) : undefined;
   const aiAssistant = aiAssistantFromEnv(env, { logger });
-  const academyHandler = createBff({ config, auth, sessions, businessStore, billingStore, brvmPublicationStore, adminRoles, accessAudit, rateLimiter, progressStore, entitlementsStore, aiAssistant, entitlements: billingStore, chariowConfig, marketDataConfig, communityStore, premiumResourcesStore, resourceFileStorage, resourceUploadMaxBytes, logger });
+  const readiness = createReadinessProbe({
+    cacheMs: config.readinessCacheMs,
+    timeoutMs: config.readinessTimeoutMs,
+    checks: {
+      auth: async () => {
+        if (typeof auth.getProviderSettings !== 'function') throw new Error('auth_probe_unavailable');
+        await auth.getProviderSettings();
+      },
+      sessions: async () => {
+        if (typeof sessions.countActive !== 'function') throw new Error('session_probe_unavailable');
+        const count = await sessions.countActive();
+        if (!Number.isInteger(count) || count < 0) throw new Error('session_probe_invalid');
+      }
+    }
+  });
+  const academyHandler = createBff({ config, auth, sessions, businessStore, billingStore, brvmPublicationStore, adminRoles, accessAudit, rateLimiter, progressStore, entitlementsStore, aiAssistant, entitlements: billingStore, chariowConfig, marketDataConfig, communityStore, premiumResourcesStore, resourceFileStorage, resourceUploadMaxBytes, readiness, logger });
 
   return async function handler(req, res) {
     if (req.method === 'POST' && new URL(req.url, 'http://bff.local').pathname === '/webhooks/chariow') {
