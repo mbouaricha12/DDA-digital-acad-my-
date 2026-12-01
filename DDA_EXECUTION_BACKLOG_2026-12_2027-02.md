@@ -1,6 +1,6 @@
 # DDA — Backlog d'exécution initial (décembre 2026 à février 2027)
 
-Ce backlog organise les chantiers. Les priorités seront ajustées après audit source-level. Une ligne « à auditer » ne signifie pas que le composant est absent.
+Ce backlog organise les chantiers. Décisions confirmées du fondateur : Premium à 15 000 FCFA/mois; DDA Business reporté; priorité technique initiale = Reliability. Les priorités détaillées seront affinées après audit source-level. Une ligne « à auditer » ne signifie pas que le composant est absent.
 
 ## Lot 0 — Gouvernance et continuité agent (P0)
 - [ ] Ajouter et faire relire le Master Charter.
@@ -12,6 +12,14 @@ Ce backlog organise les chantiers. Les priorités seront ajustées après audit 
 - [ ] Vérifier que l'agent ne peut pas fusionner ou déployer sans autorisation.
 
 **Acceptation :** l'agent comprend les instructions, produit une branche/PR, exécute les tests demandés, consigne ses résultats et reprend à partir du `docs/EXECUTION_LOG.md`.
+
+## Lot 1 — Reliability : audit technique vérifiable (P0, priorité fondatrice)
+- [ ] Établir une baseline reproductible de la stabilité de main : CI, tests, build, disponibilité et erreurs observables.
+- [ ] Identifier les parcours critiques et leurs modes de défaillance : authentification, Academy Free, BFF, Supabase/RLS, billing/webhooks et droits Premium.
+- [ ] Prioriser les risques selon impact utilisateur, sécurité, intégrité des données et possibilité de récupération.
+- [ ] Définir des critères de fiabilité mesurables et une procédure de rollback pour chaque correctif critique.
+
+**Acceptation :** baseline datée et reproductible, risques classés, critères de fiabilité mesurables et plan de correction validé avant modification.
 
 ## Lot 1 — Audit technique vérifiable (P0)
 - [ ] Inventorier les routes et parcours frontend.
@@ -87,19 +95,21 @@ Ce backlog organise les chantiers. Les priorités seront ajustées après audit 
 
 **Acceptation :** workflow non critique documenté, idempotent si nécessaire, avec gestion d'échec ; assets créatifs stockés sans dépendance runtime à Higgsfield.
 
-## Lot 8 — DDA Business (après seuil et validation)
+## Lot 8 — DDA Business (reporté par décision du fondateur)
+**Statut : FUTUR / EN ATTENTE.** Aucun lancement, campagne, développement dédié ou engagement de prix à ce stade. Reprendre uniquement après une nouvelle décision explicite du fondateur et validation de la capacité opérationnelle.
 - [ ] Recherche besoins utilisateurs professionnels.
 - [ ] Définir le périmètre de valeur distinct du Premium.
 - [ ] Chiffrer coûts de support, outils et prestations.
 - [ ] Tester l'offre et les opérations avant commercialisation.
-- [ ] Confirmer prix 25 000 FCFA/mois et conditions.
+- [ ] Réévaluer le prix et les conditions uniquement lors de la réouverture formelle du chantier.
 - [ ] Préparer migration des droits et quotas si nouvelle formule.
 
 **Acceptation :** offre différenciée, livrable, supportable et économiquement viable.
 
 ## Ordre de livraison proposé
-1. Lots 0 et 1.
-2. Lot 2.
+1. Lot 0 : gouvernance et continuité agent.
+2. Reliability (baseline + audit source-level) comme fil conducteur P0.
+3. Lot 2 : identité, sécurité et parcours Free.
 3. Lot 3.
 4. Lot 4.
 5. Lot 5.
