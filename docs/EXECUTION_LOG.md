@@ -43,3 +43,15 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **R-04 fermé** : le contenu réel de M1.1/M1.2/M1.3 était embarqué en clair dans `dist/m1-1/2/3-lesson.js`, lisible par quiconque sans authentification ni droit — exactement la faille déjà corrigée pour P2.2/LAB4/LABCAP (Lot 2). Même correctif appliqué : contenu déplacé vers `bff/src/m1-content.js`, servi uniquement par `GET /v1/m1/content/:lessonId` derrière un nouveau contrôle serveur `hasAdvancedModulesAccess()`; les fichiers `dist/m1-*-lesson.js` sont désormais de simples loaders qui récupèrent le contenu depuis le BFF authentifié. Garde anti-fuite ajoutée (`tests/test_m1_content_not_public.js`, 6 vérifications, y compris des requêtes HTTP réelles anonyme/sans-droit/avec-droit). Correctif additionnel découvert au passage : une entitlement attribuée manuellement (`dda_entitlements`) ne débloquait en réalité rien, faute d'adhésion Chariow active en parallèle — `hasActivePremium()`/`hasEntitlement()` honorent maintenant les deux sources indépendamment.
 - **Suite de tests** : suite Node complète + `tests/run.js` (Playwright) + `tests/smoke_app_boot.js` (mis à jour pour le nouveau pipeline M1 : fetch asynchrone injecté directement, sans dépendre d'un vrai BFF dans ce bac à sable) tous verts après le correctif.
 - **Non traité dans cette tranche** : l'architecture Paramètres (présentée, jamais codée, sur instruction explicite) et le mapping commercial définitif d'`advanced_modules` (Free vs offre payante), qui reste une décision produit distincte.
+
+
+## 2026-12-01 — Baseline Reliability initiale (lecture seule)
+
+- **Base auditée :** `main` SHA `ff5d30b3d595e3525ff5028bbedadc0ab91c0ceb`.
+- **Branche de rapport :** `audit/reliability-baseline-20261201`.
+- **Livrable :** `docs/DDA_RELIABILITY_BASELINE_2026-12-01.md` — périmètre inspecté, preuves positives, findings REL-001 à REL-005, PR concurrentes, ordre d'exécution et mission agent prête.
+- **Finding prioritaire :** les noms `password-reset-exchange` et `password-reset-verify` appelés dans `bff/src/app.js` ne figurent pas dans `RULES` de `bff/src/rate-limiter.js`; `checkAuthRateLimit()` autorise une route inconnue. Les tests actuels n'attrapent pas cette divergence.
+- **Autres sujets à traiter :** fail-open du rate limiter (arbitrage nécessaire), `/healthz` liveness minimal, documentation d'exploitation contradictoire, état distant des migrations 0012–0013 non vérifié.
+- **PR concurrentes vérifiées :** #314, #313, #312, #299, #271; ownership des fichiers noté dans le rapport.
+- **Limites :** audit ciblé en lecture seule; aucun code applicatif, secret, environnement distant, migration, paiement, merge ou déploiement modifié.
+- **Prochaine étape :** revue du rapport, puis PR corrective isolée REL-001 sur BFF/rate limiter/tests, sans mélanger l'arbitrage fail-open/fail-closed.
