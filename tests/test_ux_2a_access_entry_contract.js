@@ -30,14 +30,13 @@ assert.match(academy, /Je comprends que ma progression est stockée uniquement s
 assert.match(academy, /id="onboarding-form-note"/, 'onboarding explains why calibration fields are requested');
 assert.match(academy, /aria-describedby="onboarding-form-note onboarding-error"/, 'onboarding fields expose accessible context and errors');
 assert.match(academy, /id="progress-next-action"/, 'progression exposes a dedicated next-action control');
-// Commercial preparation mandate (2026-11-14): the founder-approved price
-// shows on the Premium card. Chariow checkout went live in production
-// 2026-11-21, so the honesty guard that matters now is no longer "not yet
-// a real subscription" but "access is never granted by local state, only
-// by a confirmed server-side payment" (see test_free_premium_access_contract.js
-// for the matching access-model-rules assertion).
-assert.match(academy, /15 000 FCFA/, 'membership shows the founder-approved Premium price');
-assert.match(academy, /Aucun droit Premium n’est accordé par un simple changement d’état local/, 'membership does not grant Premium from local state');
+// Commercial state follows the founder's current instruction: 15 000 FCFA
+// per month remains indicative pending final validation, and no checkout or
+// payment is active. Chariow integration is technical; commercial activation
+// has not been confirmed. Premium still requires server authorization and
+// must never be granted by local state (also covered by the Free/Premium test).
+assert.match(academy, /tarif indicatif envisagé est de 15 000 FCFA(?: par mois|\/mois), sous réserve de validation finale/i, 'membership shows the indicative Premium price pending final validation');
+assert.match(academy, /L’accès Premium n’est jamais accordé par un changement d’état local/, 'membership does not grant Premium from local state');
 assert.match(academy, /href="launch\/"/, 'membership links to commercial preparation');
 assert.match(academy, /data-permission="premium_track" data-premium-target="premium-lab"/, 'the resource CTA points to the protected Risk Lab, not a dead-end toast');
 assert.match(academy, /Intérêt pour Premium/, 'the local interest preference is not presented as a real waiting list');
@@ -57,7 +56,7 @@ assert.match(app, /Relis le raisonnement présenté, puis choisis une autre rép
 assert.match(app, /Le quiz de vérification est maintenant accessible/, 'correct exercises explain the quiz transition');
 assert.match(app, /Cette validation est conservée localement sur cet appareil/, 'correct quizzes explain local persistence');
 assert.match(app, /getElementById\('progress-next-action'\)/, 'progression updates a dedicated next-action control');
-assert.match(app, /Démonstration Premium locale/, 'membership runtime keeps the pedagogical demo status');
+assert.match(app, /Aperçu Premium local ouvert · aucun droit serveur\./, 'a local Premium preview does not claim server entitlement');
 assert.match(polish, /\.landing-free-proof\{/, 'Free value block has dedicated styling');
 assert.match(polish, /#access \.access-form-note\{/, 'access note has dedicated styling');
 assert.match(polish, /#access \.onboarding-form-note\{/, 'onboarding note has dedicated styling');
