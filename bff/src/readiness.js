@@ -12,11 +12,15 @@ function createReadinessProbe({ checks, cacheMs = 5000, timeoutMs = 1000, clock 
 
   async function runCheck(check) {
     let timer;
+    const controller = new AbortController();
     try {
       await Promise.race([
-        Promise.resolve().then(check),
+        Promise.resolve().then(() => check({ signal: controller.signal })),
         new Promise((_, reject) => {
-          timer = setTimeout(() => reject(new Error('readiness_timeout')), timeoutMs);
+          timer = setTimeout(() => {
+            controller.abort();
+            reject(new Error('readiness_timeout'));
+          }, timeoutMs);
         })
       ]);
       return true;

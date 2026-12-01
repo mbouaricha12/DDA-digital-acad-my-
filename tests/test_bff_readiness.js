@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const { createBff } = require('../bff/src/app');
 const { createReadinessProbe } = require('../bff/src/readiness');
+const { PostgrestSessionStore } = require('../bff/src/session-store');
 
 function request(server, path) {
   return new Promise((resolve, reject) => {
@@ -43,6 +44,7 @@ function request(server, path) {
     let response = await request(server, '/healthz');
     assert.equal(response.status, 200);
     assert.deepEqual(response.body, { status: 'ok' });
+    assert.equal(response.headers['cache-control'], 'no-store');
 
     response = await request(server, '/readyz');
     assert.equal(response.status, 200);
@@ -62,16 +64,37 @@ function request(server, path) {
     assert.deepEqual(response.body, { status: 'not_ready', checks: { auth: 'unavailable', sessions: 'ok' } });
     assert.equal(JSON.stringify(response.body).includes('provider secret'), false, 'provider errors must never be exposed');
 
+    let aborted = false;
     const timeoutProbe = createReadinessProbe({
       cacheMs: 0,
       timeoutMs: 5,
-      checks: { slow: () => new Promise(() => {}) }
+      checks: {
+        slow: ({ signal }) => new Promise((resolve, reject) => {
+          signal.addEventListener('abort', () => { aborted = true; reject(new Error('aborted')); }, { once: true });
+        })
+      }
     });
     const started = Date.now();
     const timeoutResult = await timeoutProbe.check();
     assert.equal(timeoutResult.ready, false);
     assert.equal(timeoutResult.checks.slow, false);
+    assert.equal(aborted, true, 'readiness timeout must abort a cancellable dependency request');
     assert.ok(Date.now() - started < 250, 'readiness timeout must bound the dependency wait');
+
+    let probeRequest;
+    const sessionStore = new PostgrestSessionStore({
+      supabaseUrl: 'https://project.supabase.co',
+      serviceRoleKey: 'test-service-key',
+      fetchImpl: async (url, options) => {
+        probeRequest = { url, options };
+        return { ok: true, async text() { return '[]'; } };
+      }
+    });
+    const probeSignal = new AbortController().signal;
+    assert.equal(await sessionStore.probe({ signal: probeSignal }), true);
+    assert.match(probeRequest.url, /select=session_id&limit=1/);
+    assert.doesNotMatch(probeRequest.url, /count=exact/);
+    assert.equal(probeRequest.options.signal, probeSignal, 'session probe must propagate cancellation');
 
     console.log('RESULT: BFF readiness HTTP, cache, timeout and redaction checks passed');
   } finally {

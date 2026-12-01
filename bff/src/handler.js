@@ -59,11 +59,16 @@ function buildHandler(env = process.env) {
     cacheMs: config.readinessCacheMs,
     timeoutMs: config.readinessTimeoutMs,
     checks: {
-      auth: async () => {
+      auth: async options => {
         if (typeof auth.getProviderSettings !== 'function') throw new Error('auth_probe_unavailable');
-        await auth.getProviderSettings();
+        await auth.getProviderSettings(options);
       },
-      sessions: async () => {
+      sessions: async options => {
+        if (typeof sessions.probe === 'function') {
+          const healthy = await sessions.probe(options);
+          if (healthy !== true) throw new Error('session_probe_invalid');
+          return;
+        }
         if (typeof sessions.countActive !== 'function') throw new Error('session_probe_unavailable');
         const count = await sessions.countActive();
         if (!Number.isInteger(count) || count < 0) throw new Error('session_probe_invalid');
