@@ -42,6 +42,8 @@ const RULES = {
   'verify-email': { windowSeconds: 3600, limit: 10 },
   login: { windowSeconds: 900, limit: 10 },
   'password-reset-request': { windowSeconds: 3600, limit: 5 },
+  'password-reset-exchange': { windowSeconds: 3600, limit: 10 },
+  'password-reset-verify': { windowSeconds: 3600, limit: 10 },
   'password-reset-confirm': { windowSeconds: 3600, limit: 10 },
   'oauth-google-start': { windowSeconds: 3600, limit: 30 },
   'oauth-google-exchange': { windowSeconds: 3600, limit: 30 }
