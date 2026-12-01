@@ -6,6 +6,8 @@
 **Branche du présent rapport :** `audit/reliability-baseline-20261201`  
 **Nature :** inspection documentaire et source-level ciblée; aucun code applicatif ni environnement distant modifié.
 
+**Réconciliation d’intégration :** la référence historique ci-dessus est conservée pour l’audit initial. Lors de l’actualisation de la PR #323, `origin/main` a été vérifié au SHA `d9ab5356287107e8077588782cc6f6a45e48347c`, qui contient la fusion de REL-003 (PR #324). Aucun état staging ou production n’est déduit de cette présence Git.
+
 ## 1. Décisions fondatrices applicables
 
 - DDA Premium : **15 000 FCFA/mois**, décision commerciale confirmée.
@@ -49,6 +51,8 @@ Cette revue n'est pas un audit complet ligne par ligne, un test d'intrusion, une
 
 **Action proposée :** créer une mission corrective isolée couvrant l'alignement des identifiants de règles, un test contractuel qui compare les appels réels à `RULES`, et des tests HTTP démontrant le 429 sur les deux routes. Ne pas changer les seuils sans décision technique documentée.
 
+**Mise à jour de la branche d’intégration :** l’alignement des règles et les assertions associées sont présents dans `bff/src/rate-limiter.js` et `tests/test_rate_limiting_contract.js` sur la PR #323. Ce correctif reste proposé tant que la PR n’est pas fusionnée et validée par les checks GitHub.
+
 ### REL-002 — Rate limiter en mode fail-open (P1, arbitrage nécessaire)
 
 **Preuve source :** `PostgrestRateLimiter.allow()` retourne `true` si l'appel RPC échoue ou si Postgres/Supabase renvoie une erreur. Le test actuel impose ce comportement.
@@ -64,6 +68,8 @@ Cette revue n'est pas un audit complet ligne par ligne, un test d'intrusion, une
 Le script `scripts/check_production_availability.sh` vérifie aussi le site, `/v1/me` (401 attendu), `/v1/premium/preview` (401 attendu) et la forme JSON de `/v1/publications/brvm`. Il ne démontre pas un parcours authentifié, une écriture/lecture de session ni un cycle de paiement.
 
 **Action proposée :** distinguer liveness et readiness; définir une vérification de dépendances sans exposer de secrets, données personnelles ou détails internes. Ajouter une recette authentifiée en staging avec deux comptes contrôlés.
+
+**Mise à jour :** l’implémentation liveness/readiness a été intégrée dans `main` par la PR #324 : `/healthz` reste minimal, `/readyz` est séparé et borné, les timeouts transmettent un `AbortSignal` lorsque les adaptateurs le permettent, et la sonde sessions utilise une requête légère sans comptage exact. La recette staging authentifiée et la validation runtime de production restent non prouvées.
 
 ### REL-004 — Documentation BFF contradictoire avec le registre d'exploitation (P1 documentaire)
 
@@ -129,3 +135,10 @@ PR ouvertes observées pendant la revue :
 - CI ciblée et régression complète exécutées; diff relu et journal mis à jour.
 
 **Dépendances :** ne pas modifier le comportement fail-open (REL-002) dans la même PR; décision séparée requise.
+
+## 9. Réconciliation d’intégration — PR #323 après REL-003
+
+- `origin/main` vérifié au SHA `d9ab5356287107e8077588782cc6f6a45e48347c`.
+- REL-003 est présent dans `main` via la fusion de la PR #324 (`d9ab5356287107e8077588782cc6f6a45e48347c`), sans duplication dans la branche d’intégration.
+- La branche `integration/reliability-governance-20261201` a intégré ce `main` par un merge non destructif, sans conflit et sans réécriture des historiques des PR sources.
+- Les propositions commerciales, le prix Premium, le report de DDA Business et les limites de validation distante restent inchangés.

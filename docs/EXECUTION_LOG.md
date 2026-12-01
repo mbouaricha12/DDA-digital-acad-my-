@@ -57,4 +57,22 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Journal append-only :** les entrées historiques de `main` sont conservées; les contributions de préparation sont consignées ici sans remplacer les anciens passages.
 - **Validation :** les checks CI consultés sur les têtes des quatre PR étaient terminés sans échec; Supabase Preview était ignoré, et le job deploy de #320 était ignoré comme attendu. Ces résultats ne prouvent ni staging ni production.
 - **Actions non effectuées :** aucun merge de PR, aucun changement de `main`, aucun déploiement, paiement réel, migration distante, changement de secret ou permission.
-- **Prochaine étape :** contrôler le diff composé, vérifier les références croisées et la cohérence des journaux, puis exécuter les checks de la branche d'intégration. Toute fusion reste soumise à l'approbation finale du fondateur.
+- **Prochaine étape :** contrôler le diff composé, vérifier les références croisées et la cohérence des journaux, puis exécuter les checks de la branche d’intégration. Toute fusion reste soumise à l’approbation finale du fondateur.
+
+## 2026-12-01 — Actualisation de la PR #323 après fusion de REL-003
+
+- **Base vérifiée :** `origin/main` SHA `d9ab5356287107e8077588782cc6f6a45e48347c`, correspondant à la fusion de la PR #324.
+- **Branche actualisée :** `integration/reliability-governance-20261201`; merge non destructif de `origin/main`, sans conflit et sans réécriture des historiques des PR sources.
+- **REL-003 :** `/healthz` reste un liveness check minimal; `/readyz`, le timeout borné avec annulation lorsque supportée et la sonde sessions légère sont désormais cohérents avec le code présent dans `main`.
+- **Périmètre préservé :** charte, backlog, décisions fondatrices, routage, baseline, registre des risques et correctif REL-001 restent présents; aucun paiement, secret, déploiement, migration distante ou configuration de production n’a été modifié.
+- **Validation :** les tests de la branche actualisée restent à exécuter dans une passe indépendante; aucun ancien résultat n’est réutilisé comme preuve.
+
+## 2026-12-01 — Validation indépendante de la PR #323 actualisée
+
+- **Base de validation :** branche `integration/reliability-governance-20261201` après merge de `origin/main` au SHA `d9ab5356287107e8077588782cc6f6a45e48347c`; commit local de validation avant livraison : `36e4d31397b308069cd9b634677e15129f9e9f8a`.
+- **Tests ciblés :** rate limiting, BFF readiness et BFF implementation — PASS.
+- **Smoke Academy :** 24 contrôles — PASS.
+- **Contrats Node :** 124 fichiers `tests/test_*.js` — PASS, 0 échec.
+- **Régression navigateur :** `node tests/run.js` — 141 passés, 0 échec.
+- **Product Gate local équivalent :** syntaxe, contrats Node, smoke jsdom, régression Playwright et `git diff --check` — PASS.
+- **CodeQL :** contrôle GitHub attendu après le push de cette mise à jour; aucune conclusion n’est tirée avant le résultat du workflow.

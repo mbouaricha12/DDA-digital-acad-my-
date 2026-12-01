@@ -37,3 +37,10 @@ Cette note complète l’état daté du 21 novembre sans réécrire les constats
 - **Limites d’action :** aucun merge, déploiement, paiement, changement de secret, modification de permission ou accès distant Supabase/Chariow effectué.
 
 Les PR #315, #319, #320 et #321 restent des changements proposés tant qu’elles ne sont pas fusionnées. Les contrôles CI/preview ne remplacent pas une preuve de production.
+
+## 2026-12-01 — Réconciliation après fusion de REL-003
+
+- **REL-003 :** la PR #324 est fusionnée dans `main` au SHA `d9ab5356287107e8077588782cc6f6a45e48347c`. La séparation `/healthz`/`/readyz`, le cache, le timeout borné avec annulation lorsque supportée et la sonde sessions légère sont présents dans le code fusionné.
+- **Statut :** risque technique traité au niveau code et tests; la disponibilité réelle des dépendances, la recette staging authentifiée et la validation production restent ouvertes sous R-05 et ne sont pas déduites de Git.
+- **REL-001 :** le correctif de rate limiting demeure rattaché à la branche d’intégration de la PR #323; il ne doit pas être déclaré en production avant fusion et validation de livraison.
+- **Aucune action externe :** aucun secret, paiement, déploiement, migration Supabase distante ou configuration de production n’a été modifié dans cette réconciliation.
