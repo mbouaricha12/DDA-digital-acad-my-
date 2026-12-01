@@ -43,3 +43,13 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **R-04 fermé** : le contenu réel de M1.1/M1.2/M1.3 était embarqué en clair dans `dist/m1-1/2/3-lesson.js`, lisible par quiconque sans authentification ni droit — exactement la faille déjà corrigée pour P2.2/LAB4/LABCAP (Lot 2). Même correctif appliqué : contenu déplacé vers `bff/src/m1-content.js`, servi uniquement par `GET /v1/m1/content/:lessonId` derrière un nouveau contrôle serveur `hasAdvancedModulesAccess()`; les fichiers `dist/m1-*-lesson.js` sont désormais de simples loaders qui récupèrent le contenu depuis le BFF authentifié. Garde anti-fuite ajoutée (`tests/test_m1_content_not_public.js`, 6 vérifications, y compris des requêtes HTTP réelles anonyme/sans-droit/avec-droit). Correctif additionnel découvert au passage : une entitlement attribuée manuellement (`dda_entitlements`) ne débloquait en réalité rien, faute d'adhésion Chariow active en parallèle — `hasActivePremium()`/`hasEntitlement()` honorent maintenant les deux sources indépendamment.
 - **Suite de tests** : suite Node complète + `tests/run.js` (Playwright) + `tests/smoke_app_boot.js` (mis à jour pour le nouveau pipeline M1 : fetch asynchrone injecté directement, sans dépendre d'un vrai BFF dans ce bac à sable) tous verts après le correctif.
 - **Non traité dans cette tranche** : l'architecture Paramètres (présentée, jamais codée, sur instruction explicite) et le mapping commercial définitif d'`advanced_modules` (Free vs offre payante), qui reste une décision produit distincte.
+
+
+## 2026-12-01 — Correctif REL-001 : rate limiting récupération
+
+- **Base :** `main` SHA `ff5d30b3d595e3525ff5028bbedadc0ab91c0ceb`.
+- **Branche :** `fix/reliability-rate-limit-reset-20261201`.
+- **Fichiers modifiés :** `bff/src/rate-limiter.js` ajoute les règles manquantes `password-reset-exchange` et `password-reset-verify` (10 tentatives/heure par IP, cohérent avec `password-reset-confirm`); `tests/test_rate_limiting_contract.js` vérifie que chaque route auth branchée possède une règle et que les deux endpoints retournent 429 au-delà du seuil.
+- **Seuils existants :** inchangés; aucune décision fail-open/fail-closed modifiée.
+- **Tests locaux :** non exécutés dans cet environnement; attendre les workflows CI de la PR et examiner leurs résultats.
+- **Actions non effectuées :** aucun secret, Supabase distant, paiement, permission, merge ou déploiement modifié.
