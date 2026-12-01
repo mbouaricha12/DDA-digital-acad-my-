@@ -84,3 +84,15 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Tests locaux :** 124 groupes Node, 24 contrôles Smoke Academy et 141 tests Playwright — zéro échec.
 - **Workflows GitHub :** les cinq workflows déclenchés sur le head final sont terminés avec succès.
 - **État PR :** la PR #323 est ouverte, en brouillon et non fusionnée.
+
+
+## 2026-12-01 — Étape 4 Premium : cohérence commerciale et E2E local
+
+- **Branche de travail :** `feat/p4-premium-chariow-entitlements-20261201`, base vérifiée `main` SHA `4c0dbab6a503c5cc0d017f9832e54a48a318ce1d`; aucun merge ni déploiement.
+- **Correction produit :** les surfaces actuelles Landing, Membership et FAQ affichent désormais le prix confirmé **15 000 FCFA/mois**; les contrats refusent explicitement l’ancien montant 12 000 FCFA. Les références historiques ne sont pas réécrites.
+- **Checkout / webhook :** `node tests/test_checkout_return_e2e.js` — **4 passés, 0 échec** après ajout des captures : webhook déjà reçu, webhook reçu après retour, webhook absent dans la fenêtre de polling, et paywall Free sans contenu Premium monté.
+- **Captures locales :** `artifacts/p4-premium/membership-confirmed.png`, `checkout-verification-pending.png`, `checkout-still-processing.png`, `paywall-free.png`. Elles proviennent d’un BFF/membership en mémoire et d’un navigateur Chromium local; aucun paiement Chariow réel n’a été effectué.
+- **Contrats ciblés :** checkout fail-closed 6/6; contenu Premium anti-fuite 5/5; protection catalogue/ressources 24/24; Chariow billing, store, analytics, Free/Premium/Access et UX prix — PASS.
+- **Régression complète :** `node tests/run.js` — **141 passés, 0 échec**.
+- **Catalogue Premium :** aucune des six ressources demandées n’est déclarée comme publiée dans le catalogue local sans preuve serveur/fichier; aucune n’a été présentée comme active. Le BFF conserve la vérification serveur et le refus honnête si le fichier manque.
+- **Installation locale :** Playwright et Chromium installés dans le sandbox uniquement; aucun secret, migration distante, configuration Chariow/Supabase ou production modifié.

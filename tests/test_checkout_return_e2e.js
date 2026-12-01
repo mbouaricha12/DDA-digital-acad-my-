@@ -130,6 +130,18 @@ async function loginAndReturnFromCheckout(context, bffBase) {
   await page.evaluate(async base => {
     await fetch(`${base}/v1/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ email: 'payer@example.com', password: 'whatever-long-enough' }) });
   }, bffBase);
+  await page.evaluate(() => {
+    const lessonIds = ['M0.1', 'M0.2', 'M0.3', 'M1.1', 'M1.2', 'M1.3', 'MBRVM.1', 'P2.1', 'P2.2', 'LAB1', 'LAB2', 'LAB3', 'LAB4', 'LABCAP'];
+    const lessons = Object.fromEntries(lessonIds.map(id => [id, { lessonViewed: false, exerciseComplete: false, quizComplete: false }]));
+    lessons['P2.1'] = { lessonViewed: true, exerciseComplete: true, quizComplete: true };
+    localStorage.setItem('dda-prototype-state-v4', JSON.stringify({
+      schemaVersion: 4,
+      user: { id: 'u-checkout-return', name: 'Payer', email: 'payer@example.com', mode: 'bff' },
+      membership: { plan: 'free', status: 'active' },
+      onboarding: { level: 'Débutant', goal: 'Comprendre les marchés', time: '10 minutes par jour', complete: true },
+      lessons, journal: { entries: [], plan: {} }, preferences: {}, terminal: {}, events: [], acquisition: {}, updatedAt: null
+    }));
+  });
   // Now the real, browser-visible hop: landing back on the exact URL
   // CHARIOW_CHECKOUT_REDIRECT_URL points at in production.
   await page.goto(`${SITE_BASE}/academy.html?checkout=return#membership`);
@@ -138,6 +150,8 @@ async function loginAndReturnFromCheckout(context, bffBase) {
 
 let passed = 0;
 const failures = [];
+const EVIDENCE_DIR = path.join(__dirname, '..', 'artifacts', 'p4-premium');
+fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
 async function test(name, fn) {
   try { await fn(); passed++; console.log(`  ok — ${name}`); }
   catch (error) { failures.push({ name, error }); console.log(`  FAIL — ${name}`); console.log(`    ${error.message}`); }
@@ -160,6 +174,7 @@ async function test(name, fn) {
         const note = await page.textContent('#membership-status-note');
         assert.match(note, /confirmé par paiement réel/, `expected the real-subscription note, got: "${note}"`);
         assert.equal(await page.isHidden('#revert-free'), true, '"revert to free" must not be offered for a real server-confirmed subscription');
+        await page.screenshot({ path: path.join(EVIDENCE_DIR, 'membership-confirmed.png'), fullPage: true });
         await context.close();
       } finally { await new Promise(resolve => bff.close(resolve)); }
     });
@@ -176,6 +191,7 @@ async function test(name, fn) {
         // still read Free — no premature/fabricated confirmation.
         await page.waitForFunction(() => document.getElementById('membership-status')?.textContent === 'DDA Free', null, { timeout: 5000 });
         // Simulate the Pulse webhook landing mid-poll.
+        await page.screenshot({ path: path.join(EVIDENCE_DIR, 'checkout-verification-pending.png'), fullPage: true });
         setTimeout(() => entitlements.setPremium(), 1500);
         await page.waitForFunction(() => document.getElementById('membership-status')?.textContent === 'DDA Premium', null, { timeout: 15000 });
         await context.close();
@@ -195,6 +211,37 @@ async function test(name, fn) {
           assert.equal(await page.textContent('#membership-status'), 'DDA Free', 'without a confirmed webhook, status must stay honestly Free');
         });
         assert.equal(await page.textContent('#membership-status'), 'DDA Free', 'the server never confirmed — status must not have flipped to Premium');
+        await page.screenshot({ path: path.join(EVIDENCE_DIR, 'checkout-still-processing.png'), fullPage: true });
+        await context.close();
+      } finally { await new Promise(resolve => bff.close(resolve)); }
+    });
+
+    await test('D. Free learner sees the real paywall and no Premium content before server confirmation', async () => {
+      const entitlements = makeEntitlements();
+      entitlements.setFree();
+      const bff = await startBffServer(entitlements);
+      const bffBase = `https://127.0.0.1:${bff.address().port}`;
+      try {
+        const context = await browser.newContext({ ignoreHTTPSErrors: true });
+        await context.addInitScript(() => {
+          const lessonIds = ['M0.1', 'M0.2', 'M0.3', 'M1.1', 'M1.2', 'M1.3', 'MBRVM.1', 'P2.1', 'P2.2', 'LAB1', 'LAB2', 'LAB3', 'LAB4', 'LABCAP'];
+          const lessons = Object.fromEntries(lessonIds.map(id => [id, { lessonViewed: false, exerciseComplete: false, quizComplete: false }]));
+          lessons['P2.1'] = { lessonViewed: true, exerciseComplete: true, quizComplete: true };
+          localStorage.setItem('dda-prototype-state-v4', JSON.stringify({
+            schemaVersion: 4,
+            user: { id: 'paywall-free', name: 'Payer Free', email: 'free@example.com', mode: 'device-demo' },
+            membership: { plan: 'free', status: 'demo' },
+            onboarding: { level: 'Débutant', goal: 'Comprendre les marchés', time: '10 minutes par jour', complete: true },
+            lessons, journal: { entries: [], plan: {} }, preferences: {}, terminal: {}, events: [], acquisition: {}, updatedAt: null
+          }));
+        });
+        const page = await context.newPage();
+        await page.goto(`${SITE_BASE}/academy.html#lesson-p22`);
+        await page.waitForSelector('#gate-layer:not([hidden])', { timeout: 10000 });
+        assert.match(await page.textContent('#gate-title'), /anatomie d.un trade contrôlé/i, 'the real lesson title is shown in the paywall');
+        assert.equal(await page.locator('#lesson-p22-main .lesson-premium-unavailable').count(), 0, 'the authored Premium content is not mounted for Free');
+        assert.equal(await page.locator('#gate-layer').isVisible(), true, 'the server-denied paywall remains visible');
+        await page.screenshot({ path: path.join(EVIDENCE_DIR, 'paywall-free.png'), fullPage: true });
         await context.close();
       } finally { await new Promise(resolve => bff.close(resolve)); }
     });

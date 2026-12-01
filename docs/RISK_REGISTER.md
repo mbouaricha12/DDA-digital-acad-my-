@@ -44,3 +44,12 @@ La PR #321 a été fusionnée dans `main` au commit `d11fcda7e9767e7b4e29f1c4dda
 - **Statut :** risque technique traité au niveau code et tests; la disponibilité réelle des dépendances, la recette staging authentifiée et la validation production restent ouvertes sous R-05 et ne sont pas déduites de Git.
 - **REL-001 :** le correctif de rate limiting demeure rattaché à la branche d’intégration de la PR #323; il ne doit pas être déclaré en production avant fusion et validation de livraison.
 - **Aucune action externe :** aucun secret, paiement, déploiement, migration Supabase distante ou configuration de production n’a été modifié dans cette réconciliation.
+
+
+## 2026-12-01 — Étape 4 : preuves locales Premium et limites restantes
+
+- **Prix produit :** les surfaces produit courantes ont été alignées sur la décision confirmée de 15 000 FCFA/mois; les contrats ciblés refusent l’ancien prix 12 000 FCFA.
+- **Chaîne locale vérifiée :** checkout BFF, retour navigateur, polling d’entitlement et paywall Free passent dans un scénario Chromium local 4/4. Le webhook et les memberships sont simulés en mémoire; cela ne constitue pas un paiement réel, une confirmation Chariow distante ni une preuve de production.
+- **Ressources demandées :** AlphaX RELAY, BC Colour Trend, Boom & Crash Volatility Quality MTF, calendrier économique, Daily News / FreeForexIndic et SMC BOT PRO ne sont pas déclarées actives dans le catalogue local vérifié. Ne pas les annoncer comme disponibles avant création/publication contrôlée, fichier privé présent et test d’accès serveur.
+- **Captures :** quatre PNG sont conservés sous `artifacts/p4-premium/` comme preuves de preview locale; elles ne remplacent pas une recette staging authentifiée ou une validation commerciale.
+- **Limites inchangées :** paiement réel supervisé, confirmation du webhook enregistré dans Chariow, disponibilité Supabase/BFF distante, migrations distantes et déploiement restent hors de cette passe et nécessitent autorisation explicite.
