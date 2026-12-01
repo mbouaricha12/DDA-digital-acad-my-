@@ -142,3 +142,17 @@ PR ouvertes observées pendant la revue :
 - REL-003 est présent dans `main` via la fusion de la PR #324 (`d9ab5356287107e8077588782cc6f6a45e48347c`), sans duplication dans la branche d’intégration.
 - La branche `integration/reliability-governance-20261201` a intégré ce `main` par un merge non destructif, sans conflit et sans réécriture des historiques des PR sources.
 - Les propositions commerciales, le prix Premium, le report de DDA Business et les limites de validation distante restent inchangés.
+
+## REL-002 — Décision du fondateur enregistrée (1er décembre 2026)
+
+**Option A confirmée : maintenir provisoirement le fail-open existant.**
+
+- Le comportement source reste inchangé : erreur du RPC du compteur partagé → événement `rate_limit_store_failed` → requête autorisée; refus explicite du quota → requête refusée.
+- Cette décision privilégie la disponibilité des parcours d'authentification en cas de panne limitée au compteur partagé.
+- Le risque résiduel est conservé : pendant cette panne, les limites DDA du rate limiter ne s'appliquent plus.
+- La présence du logger ne prouve pas que les événements sont collectés dans une destination d'observabilité configurée.
+- Suite proposée : vérifier la collecte réelle; définir métriques agrégées sans PII; compléter les tests déterministes hors production; vérifier les limites Auth et protections edge réellement configurées.
+- Aucun changement de code, seuil, configuration, secret, fournisseur, infrastructure ou production n'est autorisé par cette décision.
+
+**Statut :** arbitrage fondateur confirmé; fail-open inchangé; instrumentation et tests hors production à préparer dans une mission distincte.
+
