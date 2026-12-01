@@ -44,3 +44,10 @@ La PR #321 a été fusionnée dans `main` au commit `d11fcda7e9767e7b4e29f1c4dda
 - **Statut :** risque technique traité au niveau code et tests; la disponibilité réelle des dépendances, la recette staging authentifiée et la validation production restent ouvertes sous R-05 et ne sont pas déduites de Git.
 - **REL-001 :** le correctif de rate limiting demeure rattaché à la branche d’intégration de la PR #323; il ne doit pas être déclaré en production avant fusion et validation de livraison.
 - **Aucune action externe :** aucun secret, paiement, déploiement, migration Supabase distante ou configuration de production n’a été modifié dans cette réconciliation.
+
+## 2026-12-01 — REL-006.1 — Journalisation du rate limiter
+
+| ID | Priorité | Risque / preuve | Statut | Action |
+|---|---|---|---|---|
+| R-17 | P1 | Le logger BFF écrit un JSON sur stdout via `console.info`; le code du dépôt ne prouve pas la collecte, la rétention ou l'alerting côté plateforme. L'événement `rate_limit_store_failed` transmet aussi `bucketKey`, qui peut contenir une IP ou un email, et `error.message` brut. | Ouvert — émission source confirmée; collecte plateforme non vérifiée; risque de données personnelles dans les logs confirmé au niveau du code. | PR applicative isolée pour supprimer IP/email et message brut, classifier les erreurs et tester l'absence de PII; puis vérification autorisée en lecture seule des runtime logs, rétention et alertes. Ne pas modifier la production dans cette étape. |
+
