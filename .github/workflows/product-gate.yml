@@ -1,10 +1,8 @@
 name: DDA Product Gate
 
-# Note: this workflow's own path is in its `paths` filter below, so touching
-# it (e.g. a comment-only change) is a reliable way to force the required
-# "product-gate" check to run on a PR that doesn't otherwise touch a
-# matched path (e.g. a .claude/ config-only PR).
-# (touched to force product-gate on PR #239, which only adds reports/*.md)
+# Run the required product-gate check for application changes, docs/** changes,
+# and root-level Markdown governance/documentation files. The latter matters
+# because the required check must not be skipped on documentation-only PRs.
 on:
   pull_request:
     branches: [main]
@@ -13,6 +11,7 @@ on:
       - 'tests/**'
       - 'bff/**'
       - 'docs/**'
+      - '/*.md'
       - 'supabase/**'
       - 'scripts/verify-performance.js'
       - 'scripts/check_production_availability.sh'
