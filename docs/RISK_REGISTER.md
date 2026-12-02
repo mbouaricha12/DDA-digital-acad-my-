@@ -20,3 +20,51 @@
 | R-14 | P0, fermé (2026-11-21) | `CHARIOW_CHECKOUT_REDIRECT_URL` n'était jamais configurée en production : après un paiement réel, l'acheteur restait sur la page Chariow, sans jamais revenir sur DDA, sans aucune confirmation visible, et le vrai statut `#membership-status` restait figé sur « DDA Free » même quand `canUnlock('premium_track')` avait déjà débloqué le contenu (deux sources de vérité désynchronisées : l'affichage lisait le plan de démo locale, jamais `serverPremiumConfirmed`). | Corrigé : `CHARIOW_CHECKOUT_REDIRECT_URL` pointe maintenant vers `academy.html?checkout=return#membership` (env Vercel production) ; `dist/app.js` stashe le retour (même mécanisme que le retour OAuth), affiche un état honnête « vérification du paiement en cours », relance `refreshServerPremiumEntitlement()` plusieurs fois (le webhook peut arriver après le retour du navigateur) et affiche enfin un message de succès réel ou un message honnête « toujours en traitement », jamais une fausse confirmation. L'affichage du statut (`#membership-status`, `#sidebar-plan`, `#profile-plan-badge`, `#revert-free`) suit désormais la même autorité serveur que le contenu. | Tests : `tests/test_checkout_return_e2e.js` (3 scénarios réels navigateur+BFF : webhook déjà arrivé, webhook arrivant en retard, webhook jamais arrivé). |
 | R-15 | P0, fermé (2026-11-21) | `acceptsTransition()` (bff/src/billing-store.js) bloquait TOUTE transition une fois le statut `expired`, sauf une nouvelle révocation — y compris un renouvellement réellement payé (nouveau `successful.sale` plus récent). Une fois la carte expirée, un apprenant qui payait de nouveau ne pouvait plus jamais récupérer son accès Premium automatiquement : perte d'accès injustifiée et permanente. | Corrigé : `expired` autorise désormais une réactivation par un événement plus récent `active`/`trial` (renouvellement légitime) ou `revoked` ; `revoked` reste volontairement terminal (fraude/chargeback, revue humaine requise — invariant déjà testé, inchangé). | Tests : `tests/test_security_remediations.js` (nouveaux cas renouvellement/événement obsolète/pending). |
 | R-16 | P2 | Le funnel commercial (visite page Premium → clic CTA → démarrage checkout → paiement réussi/échoué → activation → conversion) n'est mesurable par aucun tableau de bord externe aujourd'hui : l'infrastructure de forwarding existe et est saine (`dist/dda-analytics.js`, liste blanche d'événements, `bff/src/analytics.js`), mais aucune clé PostHog n'est configurée ni côté client (`window.DDA_ANALYTICS_CONFIG`) ni côté serveur (`POSTHOG_API_KEY`) — rien ne part vers l'extérieur, seulement vers la file de debug locale. | Câblage complété (2026-11-21) : `view_opened` (dont la visite de `#membership`), `premium_subscribe_cta_clicked` et `premium_checkout_started` sont désormais dans la liste blanche et déclenchés aux bons endroits ; le succès/échec/activation du paiement était déjà câblé côté serveur (webhook → `trackServerEvent`). | Action humaine requise pour que des données partent réellement : créer un projet PostHog et renseigner `POSTHOG_API_KEY` (Vercel, serveur) + `window.DDA_ANALYTICS_CONFIG.posthogKey` (client). Sans cette clé, le funnel reste invisible de l'extérieur même si le code est prêt. |
+
+
+## 2026-12-01 — Réconciliation de statut (lecture seule)
+
+Cette note complète l’état daté du 21 novembre sans réécrire les constats historiques. Elle reflète uniquement les vérifications documentaires et GitHub effectuées au 1er décembre; elle ne constitue pas une preuve de staging ou de production.
+
+- **Base observée :** `main` SHA `ff5d30b3d595e3525ff5028bbedadc0ab91c0ceb`.
+- **R-02 — parcours compte/pilote :** reste OUVERT. Le cahier de mission QA Free est préparé, mais aucun smoke test contrôlé n’a été exécuté dans cette passe. La QA staging/production nécessite un compte contrôlé et une autorisation explicite.
+- **R-03 — readiness commerciale Premium :** reste BLOQUANT pour toute vente annoncée. Le prix de 15 000 FCFA/mois est une décision commerciale confirmée, mais ne prouve ni paiement réel, ni webhook externe confirmé, ni cycle entitlement/révocation validé en production.
+- **R-05 — disponibilité BFF/Supabase et migrations distantes :** reste OUVERT / NON PROUVÉ. Le dépôt contient les migrations versionnées, mais leur état distant actuel n’a pas été vérifié dans cette passe. Aucune migration n’a été appliquée.
+- **R-07 et REL-001 — rate limiting :** le défaut de règles manquantes pour les routes de récupération fait l’objet de la PR #320, toujours ouverte et non fusionnée à la date de cette note. Son correctif ne doit pas être considéré comme présent sur `main` ou en production avant intégration autorisée et vérification de livraison. La politique fail-open demeure un arbitrage distinct.
+- **R-09 — iOS/Safari :** reste OUVERT; aucun appareil physique n’a été vérifié dans cette passe.
+- **R-11 — Terminal / DDA AI :** reste NON ACTIF / NON PROUVÉ; conserver les états de démonstration et les limites pédagogiques existantes.
+- **R-16 — analytics externe :** aucune preuve nouvelle de configuration externe n’a été obtenue; ne pas déclarer le funnel externe actif.
+- **Limites d’action :** aucun merge, déploiement, paiement, changement de secret, modification de permission ou accès distant Supabase/Chariow effectué.
+
+La PR #321 a été fusionnée dans `main` au commit `d11fcda7e9767e7b4e29f1c4ddac9a68a5fb5280`; les PR #315, #319, #320 et #322 restent des changements proposés tant qu’elles ne sont pas fusionnées. La PR #322 est toujours ouverte en brouillon. Les contrôles CI/preview ne remplacent pas une preuve de production.
+
+## 2026-12-01 — Réconciliation après fusion de REL-003
+
+- **REL-003 :** la PR #324 est fusionnée dans `main` au SHA `d9ab5356287107e8077588782cc6f6a45e48347c`. La séparation `/healthz`/`/readyz`, le cache, le timeout borné avec annulation lorsque supportée et la sonde sessions légère sont présents dans le code fusionné.
+- **Statut :** risque technique traité au niveau code et tests; la disponibilité réelle des dépendances, la recette staging authentifiée et la validation production restent ouvertes sous R-05 et ne sont pas déduites de Git.
+- **REL-001 :** le correctif de rate limiting demeure rattaché à la branche d’intégration de la PR #323; il ne doit pas être déclaré en production avant fusion et validation de livraison.
+- **Aucune action externe :** aucun secret, paiement, déploiement, migration Supabase distante ou configuration de production n’a été modifié dans cette réconciliation.
+
+## 2026-12-01 — REL-005 — Vérification distante Supabase non vérifiable
+
+- **SHA de référence :** `4c0dbab6a503c5cc0d017f9832e54a48a318ce1d` (`origin/main`), sur la branche isolée `audit/supabase-remote-state-20261201`.
+- **CONFIRMÉ :** le dépôt contient 13 migrations versionnées, `0001` à `0013`; les déclarations RLS, privilèges et politiques des tables sensibles sont présentes dans Git et sont détaillées dans la baseline Reliability.
+- **NON VÉRIFIABLE :** aucune preuve de l'historique distant des migrations ni de la présence effective des politiques RLS n'a pu être lue. L'environnement ne fournissait ni CLI Supabase ni accès de lecture configuré; aucune valeur sensible n'a été affichée.
+- **ÉCART IDENTIFIÉ :** aucun écart distant ne peut être affirmé sans observation distante. L'écart historique entre 11 migrations mentionnées et 13 migrations versionnées reste non résolu, pas démontré comme une divergence actuelle.
+- **ACTION REQUISE :** obtenir un accès de lecture autorisé aux métadonnées de migration et aux catalogues RLS; ne pas appliquer de migration corrective dans le cadre de REL-005.
+- **Restrictions respectées :** aucune migration, commande SQL de modification, politique RLS, configuration, secret, paiement, déploiement ou merge n'a été effectué.
+
+## 2026-12-01 — Réconciliation documentaire après fusion de la PR #323
+
+Cette note complète les statuts historiques sans réécrire les entrées antérieures. Référence vérifiée via les métadonnées GitHub : la PR #323 est **fusionnée** dans `main` le 1er décembre 2026 à 02:44:27 UTC, au commit de merge `4c0dbab6a503c5cc0d017f9832e54a48a318ce1d`.
+
+- **REL-001 — règles de rate limiting des routes de récupération :** le correctif et ses tests, préparés dans les contributions de la PR #320 puis intégrés par la PR #323, sont désormais présents dans `main`. Les anciennes notes indiquant que le correctif était encore proposé décrivent l'état antérieur à la fusion et sont conservées comme historique.
+- **Limite de validation :** l'intégration dans Git ne prouve pas à elle seule le déploiement ni le comportement en production. Aucun état de production n'est déduit de cette fusion.
+- **REL-002 :** la politique fail-open reste inchangée et constitue un arbitrage séparé; cette réconciliation ne modifie ni son comportement ni ses seuils.
+- **R-07 :** le risque distinct lié au rate limiter en mémoire par instance reste conditionnel à l'architecture d'exécution réelle et demeure ouvert à vérification.
+- **REL-005 / R-05 :** les 13 migrations versionnées sont confirmées dans Git; l'historique distant des migrations et l'état effectif des politiques RLS restent **NON VÉRIFIABLES** faute d'accès Supabase autorisé en lecture seule.
+- **PR #326 :** la documentation REL-005 et la présente réconciliation sont proposées dans la PR #326, toujours ouverte et non fusionnée au moment de cette note.
+- **Périmètre :** aucun accès distant Supabase, aucune migration, commande SQL de modification, politique RLS, secret, configuration, paiement, déploiement ou merge n'a été effectué.
+
+La réconciliation corrige les statuts post-fusion de REL-001 dans les documents de pilotage; elle ne clôt pas à elle seule l'ensemble de REL-004 (contradictions opérationnelles plus larges, notamment la documentation BFF), qui nécessite encore une vérification distincte.
+

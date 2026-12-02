@@ -136,8 +136,8 @@ class SupabaseAuthAdapter {
   // has not finished enabling the provider in the Supabase dashboard yet,
   // this lets the start route bounce back with an honest, specific reason
   // instead of sending the browser into GoTrue's own raw error response.
-  async getProviderSettings() {
-    return this.publicRequest('/auth/v1/settings', { method: 'GET' });
+  async getProviderSettings(options = {}) {
+    return this.publicRequest('/auth/v1/settings', { method: 'GET', ...options });
   }
 
   async login({ email, password }) {

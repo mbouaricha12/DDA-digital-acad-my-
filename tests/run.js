@@ -1518,7 +1518,6 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     const context = await freshContext(browser, { width: 1440, height: 900 });
     const page = await context.newPage();
     await page.goto(`${BASE}/#landing`);
-    await page.waitForLoadState('networkidle');
     assert.equal(await page.locator('#brvm-ticker').isHidden(), true, 'no DDA_BFF_BASE_URL on this host means the ticker never activates');
     await context.close();
   });
@@ -2865,7 +2864,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     const page = await context.newPage();
     await page.goto(`${ACADEMY_BASE}#membership`);
     await page.waitForSelector('#membership.view.active');
-    assert.match(await page.locator('#premium-waitlist-panel').textContent(), /ne crée aucune inscription et n’envoie aucune notification/);
+    assert.match(await page.locator('#premium-waitlist-panel').textContent(), /ne crée ni compte, ni abonnement, ni liste d’attente et n’envoie aucune notification/);
     assert.equal(await page.locator('#premium-waitlist-join').textContent(), 'Enregistrer mon intérêt sur cet appareil');
     assert.equal(await page.isDisabled('#premium-waitlist-join'), true, 'joining is blocked until consent is given');
     await page.check('#premium-waitlist-consent');

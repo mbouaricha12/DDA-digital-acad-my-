@@ -26,11 +26,15 @@ EMAIL_REDIRECT_TO        # URL de retour inscription, sur une origine allowlist�
 PASSWORD_RECOVERY_REDIRECT_TO # URL recovery (type=recovery), optionnelle; dérivée automatiquement
 BFF_COOKIE_SECURE=true
 PORT=8744
+READINESS_CACHE_MS=5000        # durée de cache de /readyz, sans sonde par requête
+READINESS_TIMEOUT_MS=1000      # délai maximal de chaque sonde de dépendance
 ```
 
 Le fichier `bff/supabase/schema.sql` doit être relu et appliqué manuellement dans un projet Supabase validé. La `SERVICE_ROLE_KEY` ne doit jamais être livrée au navigateur, au dépôt ou aux logs.
 
-Le health check `/healthz` répond `200` sans créer de cookie. Au démarrage, le serveur valide les variables obligatoires, une clé de chiffrement base64url de 32 octets, des origines exactes HTTPS (localhost HTTP uniquement pour le développement) et un redirect e-mail dont l'origine est allowlistée. Les cookies `__Host-` restent toujours `Secure`.
+Le health check `/healthz` est le contrôle de **liveness** : il répond `200` sans créer de cookie lorsque le processus répond. Le contrôle **readiness** séparé `/readyz` sonde les dépendances Auth Supabase et le store de sessions, répond `200` avec `status: "ready"` si les deux sont disponibles, sinon `503` avec `status: "not_ready"`. Les résultats sont mis en cache pendant `READINESS_CACHE_MS`; chaque sonde est bornée par `READINESS_TIMEOUT_MS`. Les détails d'erreur, secrets, URLs, identifiants et messages fournisseur ne sont jamais renvoyés.
+
+Au démarrage, le serveur valide les variables obligatoires, une clé de chiffrement base64url de 32 octets, des origines exactes HTTPS (localhost HTTP uniquement pour le développement) et un redirect e-mail dont l'origine est allowlistée. Les cookies `__Host-` restent toujours `Secure`.
 
 ## Intégration frontend progressive
 
@@ -51,6 +55,7 @@ Depuis la racine :
 ```bash
 node tests/test_bff_implementation.js
 node tests/test_bff_frontend_integration.js
+node tests/test_bff_readiness.js
 ```
 
 Le test utilise des adaptateurs mémoire/faux et n’appelle aucun service distant.

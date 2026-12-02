@@ -43,6 +43,7 @@ for (const key of docs) {
   assert.ok(articleMatch, `${key}: could not find the article's raw HTML content`);
   assert.equal(articleMatch[1], doc.content, `${key}: the raw HTML article must contain the full document body, not rely on JavaScript to fill it in — a no-JS visitor or crawler must receive the real text`);
   assert.ok(articleMatch[1].length > 200, `${key}: pre-rendered content looks too short to be the real document body`);
+  assert.doesNotMatch(articleMatch[1], /\b(?:authored|retry|feedback)\b/i, `${key}: public document copy must use natural French`);
 }
 const manifest = JSON.parse(fs.readFileSync(path.join(dist,'manus-routes.json'),'utf8'));
 for (const key of docs) assert.ok(manifest.routes.some(route => route.path === `/${key}/`), `manifest missing ${key}`);

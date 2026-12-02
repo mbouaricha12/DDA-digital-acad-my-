@@ -22,6 +22,7 @@ const COMING_SOON_PAGES = ['live', 'business', 'experts', 'community', 'ai'];
 const publicPages = [...INDEXABLE_PAGES, ...COMING_SOON_PAGES];
 
 const descriptions = new Set();
+const titles = new Set();
 for (const slug of publicPages) {
   const file = path.join(dist, slug, 'index.html');
   const html = fs.readFileSync(file, 'utf8');
@@ -30,6 +31,11 @@ for (const slug of publicPages) {
   assert.ok(title, `${slug}: title is required`);
   assert.ok(description, `${slug}: meta description is required`);
   assert.ok(description.length >= 50 && description.length <= 170, `${slug}: description should be useful and snippet-safe`);
+  assert.ok(title.length >= 30 && title.length <= 60, `${slug}: title should be concise and snippet-safe`);
+  assert.ok(!titles.has(title), `${slug}: title must be unique among public pages`);
+  titles.add(title);
+  assert.ok(html.includes(`<meta property="og:title" content="${title}">`), `${slug}: OG title must match the page title`);
+  assert.ok(html.includes(`<meta name="twitter:title" content="${title}">`), `${slug}: Twitter title must match the page title`);
   assert.ok(!descriptions.has(description), `${slug}: description must be unique among public pages`);
   descriptions.add(description);
 
@@ -52,6 +58,33 @@ for (const slug of publicPages) {
   assert.match(html, /<html lang="fr-FR">/i);
 }
 
+for (const page of [
+  { slug: 'homepage', file: 'index.html' },
+  { slug: 'commencer', file: path.join('commencer', 'index.html') },
+]) {
+  const html = fs.readFileSync(path.join(dist, page.file), 'utf8');
+  const title = html.match(/<title>([^<]+)<\/title>/i)?.[1];
+  assert.ok(title, `${page.slug}: title is required`);
+  assert.ok(title.length >= 30 && title.length <= 60, `${page.slug}: title should be concise and snippet-safe`);
+  assert.ok(!titles.has(title), `${page.slug}: title must be unique among public pages`);
+  titles.add(title);
+  assert.match(html, /<meta property="og:image" content="https:\/\/dariusdigitalacademy\.com\/images\/dda-og-image\.jpg">/, `${page.slug}: OG image must be absolute`);
+  assert.match(html, /<meta property="og:image:width" content="1200">/, `${page.slug}: OG image width must be explicit`);
+  assert.match(html, /<meta property="og:image:height" content="630">/, `${page.slug}: OG image height must be explicit`);
+}
+
+const visibleText = html => html
+  .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+  .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+  .replace(/<!--[\s\S]*?-->/g, ' ')
+  .replace(/<[^>]+>/g, ' ')
+  .replace(/\s+/g, ' ');
+const internalEnglish = /\b(?:authored|retry|feedback)\b/i;
+const landing = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+assert.doesNotMatch(visibleText(landing), internalEnglish, 'homepage visible copy must use natural French');
+const commencer = fs.readFileSync(path.join(dist, 'commencer', 'index.html'), 'utf8');
+assert.doesNotMatch(visibleText(commencer), internalEnglish, '/commencer/ visible copy must use natural French');
+
 const launch = fs.readFileSync(path.join(dist, 'launch', 'index.html'), 'utf8');
 const launchDescription = 'DDA : six leçons au catalogue, trois fondations M0 accessibles en Free et trois leçons M1 soumises au droit avancé correspondant.';
 assert.equal(launch.match(/<meta name="description" content="([^"]+)"/)?.[1], launchDescription);
@@ -64,12 +97,11 @@ const app = fs.readFileSync(path.join(dist, 'app.js'), 'utf8');
 for (const id of ['M1.1', 'M1.2', 'M1.3']) {
   assert.match(app, new RegExp(`id: '${id}'[\\s\\S]{0,350}permission: 'advanced_modules'`), `${id}: public copy must follow its real advanced_modules entitlement`);
 }
-const landing = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
-const landingDescription = landing.match(/<meta name="description" content="([^"]+)"/)?.[1];
+const landingDescription = landing.match(/<meta name="description" content="([^"]+)"/i)?.[1];
 assert.ok(landingDescription?.includes('DDA Free ouvre trois fondations M0'));
 assert.ok(!descriptions.has(landingDescription), 'homepage description must be unique against other public pages');
-assert.equal(landing.match(/<meta property="og:description" content="([^"]+)"/)?.[1], landingDescription);
-assert.equal(landing.match(/<meta name="twitter:description" content="([^"]+)"/)?.[1], landingDescription);
+assert.equal(landing.match(/<meta property="og:description" content="([^"]+)"/i)?.[1], landingDescription);
+assert.equal(landing.match(/<meta name="twitter:description" content="([^"]+)"/i)?.[1], landingDescription);
 assert.ok(landing.includes('DDA Free ouvre trois fondations pour comprendre les marchés'));
 assert.ok(landing.includes('ne font pas partie du parcours Free'));
 // Hero reconception (2026-11-21, founder-approved): the figure photo is now
