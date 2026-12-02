@@ -58,6 +58,27 @@ for (const question of QUESTIONS) {
 
 assert.match(faqSection, /href="faq\/"/, 'the extract must link to the full FAQ page for the remaining questions');
 
+// --- Validated detailed Premium section, restored from PR #313 ---
+
+const premiumSection = index.match(/<section class="landing-premium-offer" id="landing-premium"[\s\S]*?<\/section>/)?.[0];
+assert.ok(premiumSection, 'landing must expose the validated detailed Premium section');
+assert.equal((index.match(/id="landing-premium"/g) || []).length, 1, 'the Premium section anchor is unique');
+assert.match(index, /href="landing-premium\.css"/, 'the dedicated Premium styles are loaded');
+const premiumCss = fs.readFileSync(path.join(root, 'dist', 'landing-premium.css'), 'utf8');
+assert.ok(premiumCss.includes('@media(max-width:900px)') && premiumCss.includes('@media(max-width:620px)'), 'the validated Premium layout has tablet and mobile breakpoints');
+assert.match(premiumSection, /15 000 FCFA \/ mois/);
+assert.match(premiumSection, /href="academy\.html#membership"[^>]*aria-label="Découvrir les avantages de DDA Premium"/);
+assert.match(premiumSection, /Découvrir Premium/);
+assert.match(premiumSection, /Risk Plan Lab/);
+assert.match(premiumSection, /Controlled Decision/);
+assert.match(premiumSection, /indicateurs automatiques ou en temps réel ne sont pas présentés comme intégrés/i);
+assert.match(premiumSection, /Aucun bot de trading/i);
+assert.match(premiumSection, /LAB4/);
+assert.match(premiumSection, /Capstone/);
+assert.match(premiumSection, /paiement Premium n’est pas actif/i);
+assert.match(premiumSection, /aucun paiement ni déverrouillage automatique/i);
+assert.match(premiumSection, /confirmation serveur/i);
+
 // --- DDA Free / DDA Premium cards ---
 
 const plansBlock = index.match(/<div class="landing-plans plan-rail"[\s\S]*?<\/div>\s*<\/section>/)?.[0] || index.match(/<div class="landing-plans plan-rail"[\s\S]*?<\/div>/)?.[0];
