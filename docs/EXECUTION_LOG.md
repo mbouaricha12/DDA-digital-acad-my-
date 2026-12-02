@@ -85,25 +85,24 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Workflows GitHub :** les cinq workflows déclenchés sur le head final sont terminés avec succès.
 - **État PR :** la PR #323 est ouverte, en brouillon et non fusionnée.
 
+## 2026-12-01 — REL-005 — Vérification distante Supabase en lecture seule
 
-## 2026-12-01 — Étape 4 Premium : cohérence commerciale et E2E local
+- **Base auditée :** branche `audit/supabase-remote-state-20261201`, `origin/main` au SHA `4c0dbab6a503c5cc0d017f9832e54a48a318ce1d`.
+- **Migrations versionnées :** 13 fichiers présents, exactement `0001` à `0013`.
+- **État Supabase :** NON VÉRIFIABLE dans cette session; aucun CLI Supabase, token, URL de projet ou `DATABASE_URL` autorisé n'était disponible. Aucune requête distante n'a été exécutée.
+- **RLS :** politiques et privilèges sensibles inventoriés dans les migrations Git; leur présence effective sur Supabase reste NON VÉRIFIABLE.
+- **Sécurité d'exécution :** aucune commande `supabase db push`, `supabase migration up`, SQL de modification, migration corrective, changement de politique, secret, configuration ou déploiement n'a été effectué.
+- **Action requise :** obtenir un accès de lecture autorisé à l'historique des migrations et aux catalogues RLS, puis rattacher les observations à un SHA sans appliquer de migration.
 
-- **Branche de travail :** `feat/p4-premium-chariow-entitlements-20261201`, base vérifiée `main` SHA `4c0dbab6a503c5cc0d017f9832e54a48a318ce1d`; aucun merge ni déploiement.
-- **Correction produit :** les surfaces actuelles Landing, Membership et FAQ affichent désormais le prix confirmé **15 000 FCFA/mois**; les contrats refusent explicitement l’ancien montant 12 000 FCFA. Les références historiques ne sont pas réécrites.
-- **Checkout / webhook :** `node tests/test_checkout_return_e2e.js` — **4 passés, 0 échec** après ajout des captures : webhook déjà reçu, webhook reçu après retour, webhook absent dans la fenêtre de polling, et paywall Free sans contenu Premium monté.
-- **Captures locales :** `artifacts/p4-premium/membership-confirmed.png`, `checkout-verification-pending.png`, `checkout-still-processing.png`, `paywall-free.png`. Elles proviennent d’un BFF/membership en mémoire et d’un navigateur Chromium local; aucun paiement Chariow réel n’a été effectué.
-- **Contrats ciblés :** checkout fail-closed 6/6; contenu Premium anti-fuite 5/5; protection catalogue/ressources 24/24; Chariow billing, store, analytics, Free/Premium/Access et UX prix — PASS.
-- **Régression complète :** `node tests/run.js` — **141 passés, 0 échec**.
-- **Catalogue Premium :** aucune des six ressources demandées n’est déclarée comme publiée dans le catalogue local sans preuve serveur/fichier; aucune n’a été présentée comme active. Le BFF conserve la vérification serveur et le refus honnête si le fichier manque.
-- **Installation locale :** Playwright et Chromium installés dans le sandbox uniquement; aucun secret, migration distante, configuration Chariow/Supabase ou production modifié.
+## 2026-12-01 — REL-004 — Réconciliation documentaire post-fusion
 
+- **PR #323 :** métadonnées GitHub vérifiées; PR fusionnée dans `main` le 1er décembre 2026 à 02:44:27 UTC.
+- **SHA de merge / base de la PR #326 :** `4c0dbab6a503c5cc0d017f9832e54a48a318ce1d`.
+- **REL-001 :** le correctif de règles `password-reset-exchange` et `password-reset-verify`, ainsi que les assertions de contrat associées, sont intégrés dans `main` par la PR #323. Les mentions antérieures « PR #323 ouverte/non fusionnée » et « correctif encore proposé » sont conservées comme historique; cette entrée les supersède pour le statut post-fusion.
+- **Limites :** présence dans `main` confirmée; aucun statut de déploiement ou de validation runtime production n'est affirmé ici. Les checks de la tête de PR ne sont pas assimilés à une preuve de production.
+- **REL-002 :** comportement fail-open inchangé; arbitrage distinct requis.
+- **REL-005 :** 13 migrations versionnées confirmées; état distant Supabase et présence effective des politiques RLS toujours NON VÉRIFIABLES faute d'accès de lecture autorisé.
+- **PR #326 :** la réconciliation est ajoutée sur la branche `audit/supabase-remote-state-20261201`; la PR reste ouverte, en brouillon et non fusionnée à cette vérification.
+- **Actions non effectuées :** aucun accès Supabase distant, aucune migration/commande SQL de modification, aucun changement RLS, secret, configuration, paiement, déploiement ou merge.
+- **Portée REL-004 :** cette passe corrige les statuts documentaires post-fusion. Elle ne prétend pas résoudre toutes les contradictions opérationnelles de la documentation BFF; celles-ci restent à vérifier séparément.
 
-## 2026-12-01 — Finition visuelle ciblée Free/Premium — preview locale
-
-Base et périmètre : branche `feat/p4-premium-chariow-entitlements-20261201`, base `36b7d63f344956d27f56cf5d6be1af0b36ec2492`. Seules `dist/index.html`, `dist/alpha-polish.css` et le bundle réellement chargé `dist/alpha-polish.min.css` ont été touchés dans la zone `#landing-free`.
-
-La carte Premium est désormais dominante avec halo et ruban « Le plus complet », ses avantages sont organisés en tuiles, le CTA est doré, le statut Free est explicite et une synthèse en trois repères est placée sous les cartes. Aucun CTA, route, événement analytics ou entitlement n’a été renommé.
-
-L’affichage vérifié est exactement `15 000 FCFA/mois`. Premium reste présenté comme un aperçu et la note `Aucun paiement ni abonnement n’est activé sur cette landing.` reste visible. Les captures avant/après aux largeurs 390, 430 et 1366 px sont conservées dans `artifacts/premium-visual-20261201/`, avec des captures ciblées `free-premium-*.png`.
-
-Les contrôles ciblés donnent un overflow horizontal de `0 px` aux trois largeurs. Le CTA Premium conserve `data-analytics="landing_cta_premium"` et `data-funnel-position="premium"`; le CTA mobile conserve `landing_cta_mobile_sticky`. Cette preuve est locale Chromium uniquement : aucun merge, déploiement, paiement réel, modification Chariow, secret, migration distante ou changement d’entitlement n’a été effectué dans cette tranche.

@@ -13,20 +13,15 @@ assert.match(html, /DDA Premium/);
 assert.match(html, /DDA Access/);
 assert.match(html, /Aucun paiement actif/);
 assert.match(html, /Non disponible aujourd’hui/);
-// Founder-approved monthly price (2026-12-01 commercial decision):
-// 15 000 FCFA/month, shown as a real price. Chariow remains the checkout
-// in production 2026-11-21 (API key, Pulse secret and product IDs
-// configured) — the invariant that matters now is not "checkout stays
-// off" but that access is never granted by a local state change, only by
-// a confirmed server-side payment. No price may appear anywhere in
-// academy.html other than the two founder-approved figures, and the Pack
-// Fondateur figure must always carry its "sous réserve" qualifier, never
-// presented as final.
-assert.match(html, /accès Premium n.est jamais accordé par un changement d.état local/);
-assert.match(html, /15 000 FCFA/, 'the founder-approved monthly price must be shown');
-assert.doesNotMatch(html, /12 000 FCFA/, 'the superseded monthly price must not be shown');
-assert.match(html, /33 000 FCFA[\s\S]{0,400}sous réserve de confirmation définitive|sous réserve de confirmation définitive[\s\S]{0,400}33 000 FCFA/, 'the Founder Pack price must always carry its "sous réserve" qualifier, never presented as final');
-const approvedPrices = ['15 000 FCFA', '33 000 FCFA'];
+// UX V1 consolidation: display one indicative monthly reference, avoid stale
+// prices or payment-provider claims, and preserve server-side entitlement.
+assert.match(html, /15 000 FCFA\/mois/);
+assert.match(html, /tarif de référence indicatif/i);
+assert.match(html, /sous réserve de validation de production/);
+assert.match(html, /Les droits Premium ne sont jamais accordés par un changement d.état local/);
+assert.doesNotMatch(html, /12 000 FCFA|33 000 FCFA/, 'superseded and unvalidated package prices are absent');
+assert.doesNotMatch(html, /Paiement sécurisé via Chariow/, 'public copy does not announce active payment infrastructure');
+const approvedPrices = ['15 000 FCFA'];
 const allPriceMatches = html.match(/[0-9][0-9\s]*(FCFA|EUR|USD|€|\$)/gi) || [];
 for (const match of allPriceMatches) {
   assert.ok(approvedPrices.some(price => match.includes(price)), `unapproved price found in academy.html: "${match}"`);
