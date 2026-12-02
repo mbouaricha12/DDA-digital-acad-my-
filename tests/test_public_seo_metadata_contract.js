@@ -68,6 +68,9 @@ for (const page of [
   assert.ok(title.length >= 30 && title.length <= 60, `${page.slug}: title should be concise and snippet-safe`);
   assert.ok(!titles.has(title), `${page.slug}: title must be unique among public pages`);
   titles.add(title);
+  assert.match(html, /<meta property="og:image" content="https:\/\/dariusdigitalacademy\.com\/images\/dda-og-image\.jpg">/, `${page.slug}: OG image must be absolute`);
+  assert.match(html, /<meta property="og:image:width" content="1200">/, `${page.slug}: OG image width must be explicit`);
+  assert.match(html, /<meta property="og:image:height" content="630">/, `${page.slug}: OG image height must be explicit`);
 }
 
 const visibleText = html => html
