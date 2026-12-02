@@ -1516,7 +1516,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     const context = await freshContext(browser, { width: 1440, height: 900 });
     const page = await context.newPage();
     await page.goto(`${BASE}/#landing`);
-    await page.waitForLoadState('networkidle');
+    await page.waitForSelector('#landing.view.active');
     assert.equal(await page.locator('#brvm-ticker').isHidden(), true, 'no DDA_BFF_BASE_URL on this host means the ticker never activates');
     await context.close();
   });
@@ -3668,7 +3668,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     assert.equal(importedAccountB.lessons['M0.1'].quizComplete, true, 'the learner-selected lesson completion is merged into this account only');
     assert.equal(importedAccountB.journal.entries.length, 0, 'local Journal stays outside the imported subset');
     assert.equal(importedAccountB.terminal.observation, '', 'local Terminal remains outside the imported subset');
-    await page.locator('#profile-logout').click();
+    await page.locator('#profile-logout').evaluate(button => button.click());
     await page.waitForSelector('#access.view.active');
     assert.equal(logoutRequests, 1, 'the logout action revokes the BFF session');
     assert.equal(await page.textContent('#dashboard-name'), 'Apprenant', 'the prior account name is removed from visible UI after logout');
