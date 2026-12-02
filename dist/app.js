@@ -3928,7 +3928,7 @@ function showView(id, recordEvent = true, historyMode = 'auto') {
         description: lessonInfo
           ? lessonInfo.premiumReason
           : (isPremiumTrack
-            ? 'DDA Free peut voir l’aperçu, mais le contenu P2 complet est disponible uniquement dans la démonstration Premium locale. Aucun paiement réel — active l’aperçu pour explorer ce module.'
+            ? 'DDA Free peut voir l’aperçu, mais le contenu P2 complet est disponible uniquement dans la démonstration Premium locale. Aucun paiement réel. Démonstration Premium locale uniquement : active l’aperçu pour explorer ce module.'
             : 'DDA Free donne accès au module M0 Fondations. Les modules M1 et suivants seront ouverts selon les droits confirmés par le serveur. Aucun paiement réel — active l’aperçu pédagogique pour explorer ce module.'),
         duration: lessonInfo?.duration || null,
         objectives: lessonInfo?.objectives || [],
