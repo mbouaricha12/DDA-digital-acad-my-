@@ -9,6 +9,8 @@ for (const view of ['lesson-p21','premium-lab','premium-assessment','journal','p
 assert.match(html,/Risk Plan/);
 assert.match(html,/Controlled Decision/);
 assert.match(html,/Revue hebdomadaire/);
+assert.match(html,/Outil d’auto-revue <small>Aperçu local<\/small>/);
+assert.doesNotMatch(html,/Revue hebdomadaire, ressources avancées/);
 assert.match(html,/premium-deliverables/);
 assert.doesNotMatch(html,/Revue hebdomadaire <small>Futur<\/small>/);
 assert.match(css,/premium-value-cards/);
