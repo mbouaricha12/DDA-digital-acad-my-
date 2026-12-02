@@ -167,9 +167,9 @@ function main() {
     lesson: 'lesson_m01',
     'lesson-m02': 'lesson_m01',
     'lesson-m03': 'lesson_m01',
-    'lesson-m11': 'advanced_modules',
-    'lesson-m12': 'advanced_modules',
-    'lesson-m13': 'advanced_modules'
+    'lesson-m11': 'lesson_m01',
+    'lesson-m12': 'lesson_m01',
+    'lesson-m13': 'lesson_m01'
   };
   for (const [routeId, expected] of Object.entries(expectedLessonPermissions)) {
     const route = routes.find(item => item.id === routeId);

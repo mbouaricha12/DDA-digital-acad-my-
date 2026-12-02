@@ -54,7 +54,7 @@ assert.match(app, /Relis le raisonnement présenté, puis choisis une autre rép
 assert.match(app, /Le quiz de vérification est maintenant accessible/, 'correct exercises explain the quiz transition');
 assert.match(app, /Cette validation est conservée localement sur cet appareil/, 'correct quizzes explain local persistence');
 assert.match(app, /getElementById\('progress-next-action'\)/, 'progression updates a dedicated next-action control');
-assert.match(app, /DDA Premium · démonstration/, 'membership runtime keeps the pedagogical demo status');
+assert.match(app, /Aperçu Premium local/, 'membership runtime keeps the pedagogical demo status');
 assert.match(polish, /\.landing-free-proof\{/, 'Free value block has dedicated styling');
 assert.match(polish, /#access \.access-form-note\{/, 'access note has dedicated styling');
 assert.match(polish, /#access \.onboarding-form-note\{/, 'onboarding note has dedicated styling');

@@ -72,7 +72,7 @@ function state(plan = 'premium') {
     // same no-BFF local/pilot run there is no server to fetch them from, so
     // module M1 is honestly empty here too — see
     // tests/test_m1_content_not_public.js for the BFF-mode path that
-    // actually serves this content now, gated by hasAdvancedModulesAccess().
+    // actually serves this content now, gated by authenticated session access.
     assert.deepEqual(curriculum.filter(item => item.module === 'M1').map(item => item.id), []);
 
     await page.goto(`${ACADEMY}#premium-track`);
