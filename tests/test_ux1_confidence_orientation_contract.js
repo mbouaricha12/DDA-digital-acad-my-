@@ -14,12 +14,14 @@ assert(academy.includes('id="topbar-profile-avatar">A</span>'), 'Le topbar doit 
 assert(!/\bRichard\b/.test(academy), 'Aucun prénom de démonstration ne doit rester dans Academy');
 assert(!/\bRichard\b/.test(app), 'Le runtime ne doit pas utiliser un fallback d’identité fictif');
 assert(academy.includes('Profil d’apprentissage'), 'Le profil doit être présenté comme une surface produit');
-// Current commercial framing: the price is indicative and no payment is
-// active. Any future Premium entitlement must be confirmed server-side, not
-// inferred from local state or a browser-only preview.
-assert(academy.includes('accordé uniquement après confirmation serveur d’un paiement validé'), 'La limite Premium doit rester honnête et contrôlée côté serveur');
-assert(academy.includes('aucun paiement ni abonnement n’est actif sur cette page'), 'Academy ne doit pas annoncer un paiement actif');
-assert(landing.includes('15 000 FCFA/mois'), 'La landing doit afficher le tarif indicatif actuel de Premium');
+// Keep the existing server-side entitlement guard; production payment status
+// is not advertised by the public copy in this UX consolidation.
+assert(academy.includes('Les droits Premium ne sont jamais accordés par un changement d’état local'), 'Les droits Premium restent contrôlés côté serveur, jamais par état local');
+// UX V1 consolidation: keep one 15,000 FCFA/month reference, clearly
+// indicative until production validation; do not announce an active payment.
+assert(landing.includes('15 000 FCFA/mois'), 'La landing doit afficher le prix de référence Premium');
+assert.match(landing, /tarif indicatif/i, 'Le prix Premium reste indicatif jusqu’à validation de production');
+assert(!landing.includes('12 000 FCFA'), 'L’ancienne référence publique à 12 000 FCFA est supprimée');
 assert(styles.includes('top:var(--banner-h,0px)'), 'Le shell ne doit pas réserver 29px à une bannière absente');
 assert(styles.includes('scroll-margin-top:calc(var(--banner-h,0px)'), 'Les ancres doivent utiliser la hauteur réelle du shell');
 console.log('RESULT: UX-1 confidence and orientation contract passed');

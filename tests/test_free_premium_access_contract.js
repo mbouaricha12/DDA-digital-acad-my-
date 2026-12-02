@@ -13,17 +13,15 @@ assert.match(html, /DDA Premium/);
 assert.match(html, /DDA Access/);
 assert.match(html, /Aucun paiement actif/);
 assert.match(html, /Non disponible aujourd’hui/);
-// The 15 000 FCFA/month Premium price is indicative pending final commercial
-// validation; no checkout or payment is active. Chariow is technically
-// integrated, but commercial activation has not been confirmed. Premium
-// access must never be granted by local state and requires server-side
-// authorization. No price may appear in academy.html other than the two
-// existing figures, and the Pack Fondateur figure must always carry its
-// "sous réserve" qualifier, never presented as final.
-assert.match(html, /accès Premium n.est jamais accordé par un changement d.état local/);
-assert.match(html, /15 000 FCFA/, 'the indicative monthly price must be shown pending final validation');
-assert.match(html, /33 000 FCFA[\s\S]{0,400}sous réserve de confirmation définitive|sous réserve de confirmation définitive[\s\S]{0,400}33 000 FCFA/, 'the Founder Pack price must always carry its "sous réserve" qualifier, never presented as final');
-const approvedPrices = ['15 000 FCFA', '33 000 FCFA'];
+// UX V1 consolidation: display one indicative monthly reference, avoid stale
+// prices or payment-provider claims, and preserve server-side entitlement.
+assert.match(html, /15 000 FCFA\/mois/);
+assert.match(html, /tarif de référence indicatif/i);
+assert.match(html, /sous réserve de validation de production/);
+assert.match(html, /Les droits Premium ne sont jamais accordés par un changement d.état local/);
+assert.doesNotMatch(html, /12 000 FCFA|33 000 FCFA/, 'superseded and unvalidated package prices are absent');
+assert.doesNotMatch(html, /Paiement sécurisé via Chariow/, 'public copy does not announce active payment infrastructure');
+const approvedPrices = ['15 000 FCFA'];
 const allPriceMatches = html.match(/[0-9][0-9\s]*(FCFA|EUR|USD|€|\$)/gi) || [];
 for (const match of allPriceMatches) {
   assert.ok(approvedPrices.some(price => match.includes(price)), `unapproved price found in academy.html: "${match}"`);
