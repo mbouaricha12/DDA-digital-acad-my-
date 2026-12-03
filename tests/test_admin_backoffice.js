@@ -117,6 +117,22 @@ async function withBffContext(browser) {
     await context.close();
   });
 
+  await test('a malformed 200 or non-control-plane role never opens the direct admin page', async () => {
+    const context = await withBffContext(browser);
+    await context.route('https://bff.test/v1/admin/overview', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ contract: 'dda-admin-overview-v1', caller: { user_id: 'learner-1', role: 'content_author' }, metrics: {} })
+    }));
+    const page = await context.newPage();
+    await page.goto(ADMIN_BASE);
+    await page.waitForSelector('#admin-gate:not([hidden])');
+    assert.match(await page.textContent('#admin-gate-title'), /réservé aux administrateurs/i);
+    assert.equal(await page.isHidden('.sidebar'), true);
+    assert.equal(await page.isHidden('#admin-view-overview'), true);
+    await context.close();
+  });
+
   await test('an admin with real data sees the overview, can switch to Users and Memberships, and pagination reflects what the server actually returned', async () => {
     const context = await withBffContext(browser);
     await context.route('https://bff.test/v1/admin/overview', route => route.fulfill({

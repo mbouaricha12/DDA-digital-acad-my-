@@ -1222,8 +1222,16 @@ function mergeProgressNeverDowngrade(localState, remoteProgress) {
 async function revealAdminLinkIfAdmin() {
   if (!window.DDABFF?.enabled()) return;
   try {
-    const result = await window.DDABFF.getAdminOverview();
-    if (result.status !== 200) return;
+    // Both values come from the BFF session. Never reveal the link from a
+    // client-side tier, localStorage value, or a bare 200 without a caller.
+    const [me, result] = await Promise.all([
+      window.DDABFF.getMe({ cache: 'no-store' }),
+      window.DDABFF.getAdminOverview()
+    ]);
+    const caller = result?.data?.caller;
+    const roleAllowed = caller?.role === 'owner' || caller?.role === 'admin';
+    const sameSessionUser = Boolean(me?.user_id && caller?.user_id && me.user_id === caller.user_id);
+    if (result?.status !== 200 || !roleAllowed || !sameSessionUser) return;
     document.getElementById('sidebar-admin-link')?.removeAttribute('hidden');
     document.getElementById('drawer-admin-link')?.removeAttribute('hidden');
   } catch { /* stays hidden */ }

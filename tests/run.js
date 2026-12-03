@@ -2590,6 +2590,23 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     await bffPage.waitForSelector('#sidebar-admin-link:not([hidden])');
     assert.equal(await bffPage.getAttribute('#sidebar-admin-link', 'href'), 'admin.html');
     await bffContext.close();
+
+    const nonAdminContext = await freshContext(browser);
+    await nonAdminContext.addInitScript(() => { window.DDA_BFF_BASE_URL = 'https://bff.test'; });
+    await nonAdminContext.route('https://bff.test/v1/me', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ user_id: 'free-1', email: 'free@example.com', display_name: 'Free', status: 'active', entitlements: [] })
+    }));
+    await nonAdminContext.route('https://bff.test/v1/admin/overview', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ contract: 'dda-admin-overview-v1', generated_at: new Date().toISOString(), caller: { user_id: 'free-1', role: 'content_author' }, metrics: {} })
+    }));
+    const nonAdminPage = await nonAdminContext.newPage();
+    await nonAdminPage.goto(`${ACADEMY_BASE}#dashboard`);
+    await nonAdminPage.waitForSelector('#dashboard.view.active');
+    await nonAdminPage.waitForTimeout(100);
+    assert.equal(await nonAdminPage.locator('#sidebar-admin-link').isVisible(), false, 'a non-control-plane role never reveals Back-office even after a 200 response');
+    await nonAdminContext.close();
   });
 
   console.log('\n-- P. Accessibilité — lien d\'évitement --');
