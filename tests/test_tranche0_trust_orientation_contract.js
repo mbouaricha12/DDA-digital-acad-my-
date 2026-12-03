@@ -17,7 +17,7 @@ assert.match(html, /<strong>Free<\/strong>[\s\S]*progression locale/);
 assert.match(html, /<strong>Premium<\/strong>[\s\S]*15 000 FCFA\/mois · tarif indicatif/);
 assert.doesNotMatch(html, /Paiement sécurisé via Chariow/);
 assert.match(html, /<strong>Access<\/strong>[\s\S]*à préparer/);
-assert.match(app, /Premium · démonstration locale/);
+assert.match(app, /Aperçu Premium local ouvert/);
 assert.match(app, /aucun droit serveur/);
 assert.match(app, /aucun abonnement actif/);
 assert.match(css, /\.trust-orientation-panel/);

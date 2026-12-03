@@ -3,9 +3,9 @@
  * Signup reliability audit (P0, 2026-11) — real reproduction, not a contract
  * test, mirroring the discipline used for the LOGIN reliability audit
  * (tests/test_auth_reliability_e2e.js, PR #222). This file boots the REAL BFF
- * HTTP server (bff/src/app.js's createBff — the exact module Vercel runs in
- * production) behind a real Node http.createServer, boots the REAL static
- * dist/ site behind another real http.createServer, and drives the REAL
+ * server (bff/src/app.js's createBff — the exact module Vercel runs in
+ * production) behind a real Node https.createServer, boots the REAL static
+ * dist/ site behind another real https.createServer, and drives the REAL
  * academy.html + app.js + bff-client.js through a real Chromium browser with
  * Playwright — exactly as a new learner's browser would. No route() mocking
  * of fetch() for the signup flow: the browser makes real HTTP requests to the
@@ -24,7 +24,6 @@
  */
 
 const assert = require('node:assert/strict');
-const http = require('node:http');
 const https = require('node:https');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -44,11 +43,11 @@ const { MemoryMutationStore } = require('../bff/src/idempotency');
 
 const DIST = path.join(__dirname, '..', 'dist');
 const SITE_PORT = 8763;
-const SITE_BASE = `http://127.0.0.1:${SITE_PORT}`;
+const SITE_BASE = `https://127.0.0.1:${SITE_PORT}`;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
 
 function startSiteServer() {
-  const server = http.createServer((req, res) => {
+  const server = https.createServer(makeSelfSignedCert(), (req, res) => {
     let filePath = decodeURIComponent(req.url.split('?')[0].split('#')[0]);
     if (filePath === '/') filePath = '/index.html';
     const full = path.join(DIST, filePath);
@@ -192,9 +191,10 @@ function startBffServer(auth, logs) {
     logger: (...entry) => logs.push(entry),
     config: {
       allowedOrigins: [SITE_BASE], secureCookies: true,
-      // Short idle timeout so scenario H (expired session) is reachable
-      // within a test's lifetime without faking the clock.
-      sessionIdleMs: 1200, sessionAbsoluteMs: 24 * 60 * 60 * 1000,
+      // Keep enough room for Chromium to complete login, session hydration,
+      // and the recovery exchange over local TLS; scenario H still exercises
+      // real server-side expiry without making auth itself race the timeout.
+      sessionIdleMs: 5000, sessionAbsoluteMs: 24 * 60 * 60 * 1000,
       sessionEncryptionKey: require('node:crypto').randomBytes(32).toString('base64url'),
       emailRedirectTo: `${SITE_BASE}/academy.html#access`, passwordRecoveryRedirectTo: `${SITE_BASE}/academy.html?type=recovery#access`
     },
@@ -419,7 +419,7 @@ async function login(page, { email, password }) {
       await page.waitForSelector('#onboarding-form:not([hidden]), .view.active#lesson', { timeout: 10000 });
       const meBefore = await page.evaluate(async base => (await fetch(`${base}/v1/me`, { credentials: 'include' })).status, bffBase);
       assert.equal(meBefore, 200);
-      await page.waitForTimeout(1500); // longer than the 1.2s idle window configured above
+      await page.waitForTimeout(5500); // longer than the 5s idle window configured above
       const meAfterIdle = await page.evaluate(async base => (await fetch(`${base}/v1/me`, { credentials: 'include' })).status, bffBase);
       assert.equal(meAfterIdle, 401, 'the session must actually be revoked server-side once idle, not merely time out client-side');
       await context.close();

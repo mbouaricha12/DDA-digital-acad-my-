@@ -68,6 +68,9 @@ for (const page of [
   assert.ok(title.length >= 30 && title.length <= 60, `${page.slug}: title should be concise and snippet-safe`);
   assert.ok(!titles.has(title), `${page.slug}: title must be unique among public pages`);
   titles.add(title);
+  assert.match(html, /<meta property="og:image" content="https:\/\/dariusdigitalacademy\.com\/images\/dda-og-image\.jpg">/, `${page.slug}: OG image must be absolute`);
+  assert.match(html, /<meta property="og:image:width" content="1200">/, `${page.slug}: OG image width must be explicit`);
+  assert.match(html, /<meta property="og:image:height" content="630">/, `${page.slug}: OG image height must be explicit`);
 }
 
 const visibleText = html => html
@@ -92,15 +95,14 @@ assert.doesNotMatch(launch, /M0\.1|M1\.1|P2\.1|P2\.2/, 'unnecessary internal les
 assert.doesNotMatch(launch, /Le parcours Free disponible comprend six leçons/i, 'the authored six-lesson catalogue must not be described as six Free lessons');
 const app = fs.readFileSync(path.join(dist, 'app.js'), 'utf8');
 for (const id of ['M1.1', 'M1.2', 'M1.3']) {
-  assert.match(app, new RegExp(`id: '${id}'[\\s\\S]{0,350}permission: 'advanced_modules'`), `${id}: public copy must follow its real advanced_modules entitlement`);
+  assert.match(app, new RegExp(`id: '${id}'[\\s\\S]{0,350}permission: 'lesson_m01'`), `${id}: M1 must use the Free authenticated lesson permission`);
 }
 const landingDescription = landing.match(/<meta name="description" content="([^"]+)"/i)?.[1];
 assert.ok(landingDescription?.includes('DDA Free ouvre trois fondations M0'));
 assert.ok(!descriptions.has(landingDescription), 'homepage description must be unique against other public pages');
 assert.equal(landing.match(/<meta property="og:description" content="([^"]+)"/i)?.[1], landingDescription);
 assert.equal(landing.match(/<meta name="twitter:description" content="([^"]+)"/i)?.[1], landingDescription);
-assert.ok(landing.includes('DDA Free ouvre trois fondations pour comprendre les marchés'));
-assert.ok(landing.includes('ne font pas partie du parcours Free'));
+assert.ok(landing.includes('DDA Free ouvre trois fondations M0. Trois leçons M1 complètent le catalogue et nécessitent le droit avancé correspondant.'));
 // Hero reconception (2026-11-21, founder-approved): the figure photo is now
 // layered over a CSS/SVG fintech scene (globe + candlesticks + data-line),
 // not a single flat banner image. The SEO/accessibility requirement that

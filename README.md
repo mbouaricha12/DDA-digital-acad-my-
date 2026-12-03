@@ -11,7 +11,7 @@ Le code du BFF Node.js se trouve dans `bff/` et s’appuie sur Supabase pour l�
 ### Produit construit et limites d’accès
 
 - **DDA Free :** M0, trois leçons de fondation (M0.1–M0.3), exercices, quiz, feedback et reprise du parcours.
-- **M1 :** trois leçons authored (M1.1–M1.3), indiquées hors périmètre Free sur `/launch/`. Le contrôle `advanced_modules` est actuellement un gate d’interface locale, pas une protection serveur : les trois fichiers JavaScript M1 répondent anonymement en HTTP 200 depuis le domaine. Ne pas présenter ce gate comme une protection d’accès robuste ni activer une vente avant correction.
+- **M1 :** trois leçons authored (M1.1–M1.3), accessibles aux apprenants Free authentifiés après M0.3, avec progression séquentielle. Le contenu réel n’est jamais embarqué dans les bundles publics et le BFF refuse les requêtes anonymes. `advanced_modules` reste historique/compatibilité et n’est pas la permission runtime M1.
 - **DDA Lab :** activités pédagogiques; LAB4/Capstone utilisent le gate `premium_track`.
 - **Dashboard, Journal & Plan, Progression et Ressources :** interfaces intégrées; le mode invité conserve des données localement. La synchronisation cloud et le parcours multi-appareils n’ont pas été validés de bout en bout dans un environnement de production pendant l’audit.
 - **Terminal et graphiques :** usage pédagogique; ne pas les décrire comme une plateforme d’exécution ni comme des cotations live. L’API de marché indiquait `not_configured` au moment des vérifications.
