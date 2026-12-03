@@ -1,14 +1,16 @@
 'use strict';
 /*
- * Revenue & Activation (2026-11) — real browser E2E for the Chariow checkout
- * return. Phase 1's architecture read found two real gaps, fixed alongside
- * this test:
+ * Revenue & Activation (2026-11) — local browser simulation for the Chariow
+ * checkout return. The tested frontend and createBff handler are real code;
+ * the auth provider and entitlement store are fixtures. This does not call
+ * Chariow, Supabase, a staging BFF, or any production service.
+ * Phase 1's architecture read found two real gaps, fixed alongside this test:
  *
  *   1. CHARIOW_CHECKOUT_REDIRECT_URL was never configured in production, so
  *      a real payer had no way back to DDA after paying — they'd be left on
  *      Chariow's own page. Now set to
  *      https://dariusdigitalacademy.com/academy.html?checkout=return#membership
- *      (see docs/RISK_REGISTER.md and the Vercel project env).
+ *      (see the historical risk entry; this test does not inspect remote env).
  *   2. Even once back, dist/app.js's renderState() drove #membership-status
  *      (and the sidebar/profile plan badges) from the local, learner-
  *      editable demo flag (prototypeState.membership.plan), never from
@@ -16,18 +18,17 @@
  *      already uses for real content gating. A real paying customer would
  *      see "DDA Free" even though their lessons correctly unlocked.
  *
- * This test boots the REAL BFF (bff/src/app.js's createBff) and the REAL
- * dist/ build (academy.html + app.js + bff-client.js) behind two plain HTTP
- * listeners, and drives them through real Chromium — same structure as
- * tests/test_oauth_google_e2e.js and tests/test_billing_checkout_contract.js.
+ * This test boots the real BFF request handler (bff/src/app.js's createBff)
+ * and the real dist/ build behind local HTTP(S) listeners, then drives them
+ * through Chromium. The auth provider is a test double, and the entitlement
+ * store is a mutable in-memory fixture; the actual webhook handler, Chariow,
+ * Supabase and provider delivery are not exercised here.
  *
- * What is faked: the Chariow webhook itself (no real Chariow account exists
- * in this sandbox) — `entitlements.getForUser()` is a mutable in-memory
- * stand-in whose membership flips from 'free' to a real active 'premium'
- * membership, simulating the Pulse webhook landing asynchronously relative
- * to the browser's return — exactly the race `handleCheckoutReturn()`'s own
- * polling exists to cover (the webhook can land before OR after the
- * redirect completes).
+ * Simulation: `entitlements.getForUser()` is a mutable in-memory stand-in
+ * whose membership flips between Free and Premium to model webhook timing.
+ * It checks that browser return alone never grants access and that the UI
+ * follows only the server response. Passing this simulation is not evidence
+ * of a payment, a valid Chariow delivery, or a staging/production entitlement.
  *
  * Run with: node tests/test_checkout_return_e2e.js
  */
@@ -121,7 +122,7 @@ function startBffServer(entitlements) {
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
-async function loginAndReturnFromCheckout(context, bffBase) {
+async function loginAndOpenMembership(context, bffBase) {
   await context.addInitScript(base => { window.DDA_BFF_BASE_URL = base; }, bffBase);
   const page = await context.newPage();
   // Real sign-in first (the checkout return handler only acts once a BFF
@@ -142,9 +143,13 @@ async function loginAndReturnFromCheckout(context, bffBase) {
       lessons, journal: { entries: [], plan: {} }, preferences: {}, terminal: {}, events: [], acquisition: {}, updatedAt: null
     }));
   });
-  // Now the real, browser-visible hop: landing back on the exact URL
-  // CHARIOW_CHECKOUT_REDIRECT_URL points at in production.
+  // The browser-visible hop returns on the configured Chariow return URL.
   await page.goto(`${SITE_BASE}/academy.html?checkout=return#membership`);
+  await page.waitForSelector('#membership.view.active', { timeout: 15000 });
+  await page.waitForFunction(() => {
+    const panel = document.getElementById('premium-panel');
+    return panel && getComputedStyle(panel).visibility !== 'hidden' && panel.getBoundingClientRect().height > 0;
+  }, null, { timeout: 15000 });
   return page;
 }
 
@@ -162,61 +167,80 @@ async function test(name, fn) {
   const browser = await chromium.launch();
 
   try {
-    await test('A. webhook already landed before the return: the learner sees a real "DDA Premium" status, not the local demo label', async () => {
+    await test('A. simulated server entitlement exists before return: Premium status follows the server response', async () => {
       const entitlements = makeEntitlements();
       entitlements.setPremium();
       const bff = await startBffServer(entitlements);
       const bffBase = `https://127.0.0.1:${bff.address().port}`;
       try {
         const context = await browser.newContext({ ignoreHTTPSErrors: true });
-        const page = await loginAndReturnFromCheckout(context, bffBase);
+        const page = await loginAndOpenMembership(context, bffBase);
         await page.waitForFunction(() => document.getElementById('membership-status')?.textContent === 'DDA Premium', null, { timeout: 15000 });
         const note = await page.textContent('#membership-status-note');
-        assert.match(note, /confirmé par paiement réel/, `expected the real-subscription note, got: "${note}"`);
-        assert.equal(await page.isHidden('#revert-free'), true, '"revert to free" must not be offered for a real server-confirmed subscription');
-        await page.screenshot({ path: path.join(EVIDENCE_DIR, 'membership-confirmed.png'), fullPage: true });
+        assert.match(note, /confirmé par paiement réel/, `expected the server-confirmed status wording, got: "${note}"`);
+        assert.equal(await page.isHidden('#revert-free'), true, '"revert to free" must not be offered for a server-confirmed subscription');
+        await page.waitForFunction(() => {
+          const toast = document.getElementById('toast');
+          return !toast || toast.hidden;
+        }, null, { timeout: 10000 });
+        await page.locator('#premium-panel').screenshot({ path: path.join(EVIDENCE_DIR, 'membership-confirmed-simulation.png') });
         await context.close();
       } finally { await new Promise(resolve => bff.close(resolve)); }
     });
 
-    await test('B. webhook lands a few seconds AFTER the return (real race): the honest "vérification" state is shown first, then flips to confirmed — never a stuck false negative', async () => {
+    await test('B. simulated entitlement arrives AFTER browser return: Free remains visible first, then server status updates', async () => {
       const entitlements = makeEntitlements();
       entitlements.setFree();
       const bff = await startBffServer(entitlements);
       const bffBase = `https://127.0.0.1:${bff.address().port}`;
       try {
         const context = await browser.newContext({ ignoreHTTPSErrors: true });
-        const page = await loginAndReturnFromCheckout(context, bffBase);
-        // Immediately after landing, before the webhook "arrives", status must
-        // still read Free — no premature/fabricated confirmation.
+        const page = await loginAndOpenMembership(context, bffBase);
+        // Wait until boot/hydration has actually reached Membership. The static
+        // initial label is Free too, so checking only that text would capture
+        // an unfinished boot rather than the checkout-return state.
+        await page.waitForFunction(() => {
+          const membership = document.getElementById('membership');
+          const toast = document.getElementById('toast');
+          return membership?.classList.contains('active') && toast && !toast.hidden && /Vérification de ton paiement en cours/.test(toast.textContent);
+        }, null, { timeout: 15000 });
+        // Before the fixture changes, the server response is still Free — no
+        // premature/fabricated confirmation.
         await page.waitForFunction(() => document.getElementById('membership-status')?.textContent === 'DDA Free', null, { timeout: 5000 });
-        // Simulate the Pulse webhook landing mid-poll.
-        await page.screenshot({ path: path.join(EVIDENCE_DIR, 'checkout-verification-pending.png'), fullPage: true });
+        // The assertion above proves the verification toast rendered; let it
+        // fade before capturing the underlying Free entitlement card.
+        await page.waitForFunction(() => {
+          const toast = document.getElementById('toast');
+          return !toast || toast.hidden;
+        }, null, { timeout: 10000 });
+        // Simulate the in-memory store changing mid-poll; this is not a Pulse delivery.
+        await page.locator('#premium-panel').screenshot({ path: path.join(EVIDENCE_DIR, 'checkout-verification-pending-simulation.png') });
         setTimeout(() => entitlements.setPremium(), 1500);
         await page.waitForFunction(() => document.getElementById('membership-status')?.textContent === 'DDA Premium', null, { timeout: 15000 });
         await context.close();
       } finally { await new Promise(resolve => bff.close(resolve)); }
     });
 
-    await test('C. webhook never lands within the polling window: an honest "still processing" message, never a false "confirmed"', async () => {
+    await test('C. entitlement never appears in the fixture: the exact final processing toast is visible and account stays Free', async () => {
       const entitlements = makeEntitlements();
       entitlements.setFree();
       const bff = await startBffServer(entitlements);
       const bffBase = `https://127.0.0.1:${bff.address().port}`;
       try {
         const context = await browser.newContext({ ignoreHTTPSErrors: true });
-        const page = await loginAndReturnFromCheckout(context, bffBase);
-        await page.waitForFunction(() => /en cours de traitement/.test(document.querySelector('.toast, [data-toast], body')?.textContent || ''), null, { timeout: 16000 }).catch(async () => {
-          // Fallback: some builds render toasts into a dynamically created node — assert via the final membership status instead if the toast text selector doesn't match this build's markup.
-          assert.equal(await page.textContent('#membership-status'), 'DDA Free', 'without a confirmed webhook, status must stay honestly Free');
-        });
+        const page = await loginAndOpenMembership(context, bffBase);
+        await page.waitForFunction(() => {
+          const toast = document.getElementById('toast');
+          return toast && !toast.hidden && toast.textContent.startsWith('Ton paiement est en cours de traitement.');
+        }, null, { timeout: 18000 });
+        assert.match(await page.textContent('#toast'), /^Ton paiement est en cours de traitement\./, 'the final UI must say processing, not confirmed');
         assert.equal(await page.textContent('#membership-status'), 'DDA Free', 'the server never confirmed — status must not have flipped to Premium');
-        await page.screenshot({ path: path.join(EVIDENCE_DIR, 'checkout-still-processing.png'), fullPage: true });
+        await page.screenshot({ path: path.join(EVIDENCE_DIR, 'checkout-still-processing-simulation.png'), fullPage: true });
         await context.close();
       } finally { await new Promise(resolve => bff.close(resolve)); }
     });
 
-    await test('D. Free learner sees the real paywall and no Premium content before server confirmation', async () => {
+    await test('D. local Free fixture sees the protected paywall and no Premium lesson content', async () => {
       const entitlements = makeEntitlements();
       entitlements.setFree();
       const bff = await startBffServer(entitlements);
@@ -238,12 +262,56 @@ async function test(name, fn) {
         const page = await context.newPage();
         await page.goto(`${SITE_BASE}/academy.html#lesson-p22`);
         await page.waitForSelector('#gate-layer:not([hidden])', { timeout: 10000 });
-        assert.match(await page.textContent('#gate-title'), /anatomie d.un trade contrôlé/i, 'the real lesson title is shown in the paywall');
+        assert.match(await page.textContent('#gate-title'), /anatomie d.un trade contrôlé/i, 'the authored lesson title is shown in the paywall');
         assert.equal(await page.locator('#lesson-p22-main .lesson-premium-unavailable').count(), 0, 'the authored Premium content is not mounted for Free');
         assert.equal(await page.locator('#gate-layer').isVisible(), true, 'the server-denied paywall remains visible');
-        await page.screenshot({ path: path.join(EVIDENCE_DIR, 'paywall-free.png'), fullPage: true });
+        await page.screenshot({ path: path.join(EVIDENCE_DIR, 'paywall-free-simulation.png'), fullPage: true });
         await context.close();
       } finally { await new Promise(resolve => bff.close(resolve)); }
+    });
+
+    await test('E. Membership shows the indicative 15,000 FCFA/month offer and interest CTA, with no checkout request', async () => {
+      const entitlements = makeEntitlements();
+      entitlements.setFree();
+      const bff = await startBffServer(entitlements);
+      const bffBase = `https://127.0.0.1:${bff.address().port}`;
+      const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 } });
+      try {
+        const page = await loginAndOpenMembership(context, bffBase);
+        const checkoutRequests = [];
+        page.on('request', request => {
+          if (request.url().includes('/v1/billing/checkout')) checkoutRequests.push(request.url());
+        });
+        await page.waitForFunction(() => document.getElementById('membership')?.classList.contains('active'));
+        await page.locator('#premium-panel').waitFor({ state: 'attached' });
+        await page.locator('#premium-panel').scrollIntoViewIfNeeded();
+        await page.waitForFunction(() => {
+          const panel = document.getElementById('premium-panel');
+          return panel && getComputedStyle(panel).visibility !== 'hidden' && panel.getBoundingClientRect().height > 0;
+        });
+        assert.match(await page.locator('#membership-title').innerText(), /Grandir à ton rythme/);
+        assert.match(await page.locator('#premium-panel').innerText(), /15 000 FCFA[\s\S]*\/ mois/);
+        assert.match(await page.locator('#premium-panel').innerText(), /tarif de référence indicatif/i);
+        assert.match(await page.locator('#premium-panel').innerText(), /aucun paiement ni abonnement actif/i);
+        assert.match(await page.locator('#premium-subscribe-cta').innerText(), /Manifester mon intérêt pour Premium/);
+        assert.equal(await page.locator('#premium-waitlist-join').isDisabled(), true, 'the local-interest action requires explicit acknowledgement');
+        // Let the local return-state toast auto-dismiss so this offer-only
+        // evidence cannot be misread as a fresh checkout or pending payment.
+        await page.waitForFunction(() => {
+          const toast = document.getElementById('toast');
+          return !toast || toast.hidden;
+        }, null, { timeout: 10000 });
+        await page.locator('#premium-panel').screenshot({ path: path.join(EVIDENCE_DIR, 'membership-offer-no-checkout.png') });
+        await page.locator('#premium-subscribe-cta').click();
+        await page.waitForFunction(() => {
+          const toast = document.getElementById('toast');
+          return toast && !toast.hidden && /validation finale/.test(toast.textContent);
+        });
+        assert.deepEqual(checkoutRequests, [], 'the visible interest CTA must not create a checkout session');
+      } finally {
+        await context.close();
+        await new Promise(resolve => bff.close(resolve));
+      }
     });
   } finally {
     await browser.close();
@@ -255,5 +323,5 @@ async function test(name, fn) {
     failures.forEach(f => console.log(`FAIL: ${f.name}\n${f.error.stack}`));
     process.exit(1);
   }
-  console.log('RESULT: Chariow checkout return E2E (real BFF + real browser) — PASS');
+  console.log('RESULT: local Premium checkout-return simulation (real frontend/BFF handler, mocked auth/entitlement; no provider call) — PASS');
 })();
