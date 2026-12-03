@@ -704,8 +704,14 @@
       showGate({ title: 'Back-office non configuré côté serveur.', description: 'Le magasin de rôles administrateur n’est pas configuré sur ce serveur.' });
       return;
     }
-    networkState.querySelector('span').textContent = `Connecté · ${result.data.caller.role}`;
-    callerRole = result.data.caller.role;
+    const caller = result.status === 200 ? result.data?.caller : null;
+    const roleAllowed = caller?.role === 'owner' || caller?.role === 'admin';
+    if (result.status !== 200 || !caller?.user_id || !roleAllowed) {
+      showGate({ title: 'Accès réservé aux administrateurs.', description: 'Le serveur n’a pas confirmé un rôle administrateur pour cette session.' });
+      return;
+    }
+    networkState.querySelector('span').textContent = `Connecté · ${caller.role}`;
+    callerRole = caller.role;
     renderMetrics(result.data.metrics);
     showAdminView('overview');
     // Best-effort display only: if /v1/me fails for any reason, the chip
