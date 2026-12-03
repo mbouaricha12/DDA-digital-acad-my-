@@ -100,3 +100,56 @@ Aucune branche de ces PR n'a été modifiée dans cette passe.
 - Aucun merge, déploiement, paiement, migration distante, changement de secret ou de permission.
 
 **Statut :** triage documentaire initial effectué; audit source-level et vérifications runtime autorisées restent à poursuivre.
+
+
+## 8. Inspection source-level ciblée — code de `main`
+
+Cette lecture statique complète le triage documentaire. Les fichiers ci-dessous ont été relus sur le SHA courant; aucun test n'a été exécuté dans un runtime local pendant cette passe.
+
+### 8.1 Authentification et rate limiting
+
+- `bff/src/app.js` appelle `checkAuthRateLimit` pour neuf routes : Google OAuth start/exchange, register, verify-email, password-reset exchange/verify/request/confirm et login.
+- `bff/src/rate-limiter.js` déclare les neuf clés correspondantes dans `RULES`; le défaut historique REL-001 des deux routes password-reset exchange/verify apparaît donc couvert dans le code de `main`.
+- Le rate limiter partagé utilise le RPC PostgREST `dda_rate_limit_hit`. Son comportement est explicitement **fail-open** en cas d'erreur de stockage; la fonction `checkAuthRateLimit` autorise également si aucun limiter n'est injecté ou si une clé de règle manque.
+- Ce comportement correspond à un arbitrage connu REL-002; ne pas le modifier dans cette mission. La couverture par tests HTTP et le comportement réel du RPC Supabase restent à vérifier.
+
+### 8.2 Wiring BFF / Supabase
+
+- `bff/src/handler.js` construit les adaptateurs Supabase Auth, SessionStore, BillingStore, EntitlementsStore et RateLimiter avec les variables d'environnement du processus.
+- Le démarrage appelle `validateRuntimeConfig` et refuse de continuer si la configuration est invalide.
+- Le handler construit également une readiness probe basée sur l'auth provider et le store de sessions; le code seul ne prouve pas que le service distant est joignable.
+- Les configurations de production ne sont pas inspectées par cette lecture de dépôt.
+
+### 8.3 Chariow / Billing
+
+- `bff/src/handler.js` expose `POST /webhooks/chariow`; il refuse avec 503 si le Pulse secret n'est pas configuré dans le processus.
+- `bff/src/chariow.js` vérifie une signature HMAC-SHA256, limite la taille du corps, exige un événement pris en charge, un produit allowlisté, une référence externe et un UUID DDA dans les métadonnées.
+- Les événements reconnus dans le code sont `successful.sale`, `abandoned.sale`, `failed.sale`, `license.activated`, `license.expired` et `license.revoked`. Aucun événement explicite de renouvellement récurrent n'est présent dans cette liste.
+- `bff/src/billing-store.js` applique les transitions membership et contrôle l'ordre/acceptation des transitions.
+- Ces éléments prouvent un câblage et des protections dans le code; ils ne prouvent ni les variables runtime, ni l'URL Pulse configurée dans le compte Chariow, ni un paiement réel.
+
+### 8.4 Données de marché
+
+- `bff/src/market-data.js` possède un registre d'instruments et des adaptateurs Twelve Data / CoinGecko.
+- Sans clé fournisseur, le statut retourné est `not_configured`; une erreur fournisseur produit `unavailable`. Le module ne remplace pas une cotation manquante par une valeur inventée.
+- La configuration et les droits commerciaux des fournisseurs ne sont pas vérifiés par la présence de cet adaptateur.
+
+### 8.5 Fichiers source et preuves à poursuivre
+
+| Domaine | Fichiers vérifiés | Vérification suivante |
+|---|---|---|
+| Auth / routes | `bff/src/app.js`, `bff/src/supabase-auth.js` | tests HTTP ciblés, compte pilote autorisé |
+| Rate limiting | `bff/src/rate-limiter.js` | test contractuel de toutes les clés + RPC staging |
+| Composition runtime | `bff/src/handler.js` | readiness sur endpoint autorisé, sans secret |
+| Session | `bff/src/security.js`, `bff/src/session-store.js` | isolation, rotation/révocation, persistance distante |
+| Billing | `bff/src/chariow.js`, `bff/src/billing-store.js` | tests staging webhook et confirmation dashboard |
+| Marché | `bff/src/market-data.js` | statut runtime et droits de données |
+
+**Résultat de cette inspection :** le code contient les principales fondations d'authentification, de rate limiting, de billing et d'adaptation de données. Le principal blocage Reliability est désormais la preuve d'exécution réelle et la réconciliation des documents/configurations, pas l'absence démontrée de ces modules.
+
+## 9. Prochaine action de la mission
+
+- Exécuter ou faire exécuter les tests ciblés depuis un environnement de développement contrôlé, en rapportant les commandes et sorties exactes.
+- Vérifier les checks de PR #312 et comparer le diff #334 à #335.
+- Demander au propriétaire une preuve read-only du statut BFF/Supabase/Chariow si les accès connectés ne permettent pas cette vérification.
+- Ne pas déclencher de test de paiement réel sans autorisation séparée.
