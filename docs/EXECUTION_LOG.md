@@ -132,3 +132,15 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Rapport ajouté :** `docs/DDA_RELIABILITY_LOT1_READONLY_2026-12-03.md`, avec baseline, matrice des preuves, risques initiaux et séquence de poursuite.
 - **Limites :** cette passe est documentaire et GitHub read-only. Aucun test applicatif local, accès runtime BFF/Supabase/Chariow, lecture de secret, paiement, migration, changement de code, merge ou déploiement n'a été effectué.
 - **Prochaine action :** revue du diff documentaire et poursuite de l'inspection source-level en lecture seule; demander une preuve autorisée pour tout état externe non vérifiable.
+
+
+## 2026-12-03 — Lot 1 Reliability : inspection source-level ciblée
+
+- **SHA source inspecté :** `main` au commit `ecdd34539784fe11c57e49c8316ec4a0e158e125`.
+- **Auth / rate limiting :** neuf appels `checkAuthRateLimit` observés dans `bff/src/app.js`; les neuf clés correspondantes sont présentes dans `RULES` de `bff/src/rate-limiter.js`. Le comportement fail-open et l'autorisation en l'absence de règle/limiter sont conservés comme arbitrage REL-002, non modifiés.
+- **BFF :** `bff/src/handler.js` assemble les adaptateurs Supabase, SessionStore, BillingStore, EntitlementsStore et RateLimiter et valide la configuration au démarrage; présence du wiring Git confirmée, état runtime distant non prouvé.
+- **Chariow :** vérification HMAC, allowlist produits, métadonnées UUID DDA, limite de corps, déduplication et transitions membership visibles dans le code; pas d'événement explicite de renouvellement récurrent dans la liste prise en charge.
+- **Market data :** adaptateurs Twelve Data/CoinGecko présents; sans clé, statut `not_configured`, en cas d'échec fournisseur, `unavailable`; aucune donnée inventée dans le fallback observé.
+- **Rapport actualisé :** `docs/DDA_RELIABILITY_LOT1_READONLY_2026-12-03.md` enrichi avec les constats source-level et les vérifications restantes.
+- **Limites :** lecture statique via GitHub uniquement; aucun test local ou runtime exécuté, aucun accès aux secrets ou services distants, aucun paiement, aucune migration, aucun code produit modifié, aucun merge ou déploiement.
+- **Prochaine action :** contrôles ciblés en environnement autorisé, revue des PR #312/#334, puis demande de preuves runtime read-only au propriétaire pour les éléments externes non vérifiables.
