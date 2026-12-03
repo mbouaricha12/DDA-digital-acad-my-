@@ -106,3 +106,41 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Actions non effectuées :** aucun accès Supabase distant, aucune migration/commande SQL de modification, aucun changement RLS, secret, configuration, paiement, déploiement ou merge.
 - **Portée REL-004 :** cette passe corrige les statuts documentaires post-fusion. Elle ne prétend pas résoudre toutes les contradictions opérationnelles de la documentation BFF; celles-ci restent à vérifier séparément.
 
+
+
+## 2026-12-03 — Alignement Master Product & Engineering Roadmap (branche documentaire)
+
+- **Décision du fondateur :** validation du Master Product & Engineering Roadmap consolidé et autorisation de préparer l'alignement documentaire ainsi que le premier lot d'exécution.
+- **Base Git vérifiée :** `main` SHA `ecdd34539784fe11c57e49c8316ec4a0e158e125`.
+- **Branche de travail créée :** `docs/master-roadmap-alignment-2026-12`, créée depuis le SHA de base ci-dessus.
+- **Périmètre documentaire :** nouveau `DDA_MASTER_PRODUCT_ENGINEERING_ROADMAP_2026-12.md`; alignement de `DDA_EXECUTION_BACKLOG_2026-12_2027-02.md`; ajout de cette entrée append-only.
+- **Décisions reprises sans modification :** Premium 15 000 FCFA/mois; DDA Business reporté; priorité Reliability; pas de données de marché live sans source et droits prouvés; DDA Intelligence pédagogique uniquement.
+- **État de départ vérifié :** PR #335 fusionnée dans main; workflows E2E, couverture, CodeQL et GitHub Pages terminés avec succès sur le SHA de base. PR #312 ouverte; PR #334 ouverte en brouillon et à comparer à #335 avant tout travail de code.
+- **Premier lot autorisé :** Lot 1 Reliability & état réel, en lecture seule : baseline CI/tests, cartographie identité/Academy Free/BFF/Supabase/RLS/billing/entitlements, matrice de preuves et registre de risques.
+- **Limites :** aucun changement de code, aucun accès secret, aucune modification d'environnement ou de production, aucune migration distante, aucun paiement, aucun merge et aucun déploiement autorisés par cette entrée.
+- **Statut :** la branche documentaire a été créée; la revue du diff et les contrôles de cohérence restent à effectuer. Aucun nouveau résultat de test n'est revendiqué.
+- **Prochaine action :** contrôler les trois fichiers modifiés, ouvrir une PR en brouillon et effectuer le Lot 1 en lecture seule; ne pas fusionner.
+
+
+## 2026-12-03 — Lot 1 Reliability : triage documentaire initial (lecture seule)
+
+- **Base examinée :** `main` SHA `ecdd34539784fe11c57e49c8316ec4a0e158e125`.
+- **Baseline GitHub :** PR #335 fusionnée; E2E regression, code coverage, CodeQL Advanced et vérification/déploiement statique GitHub Pages terminés avec succès sur ce SHA.
+- **PR concurrentes :** #312 ouverte; #334 ouverte en brouillon; aucune branche concurrente modifiée.
+- **Contradiction critique documentée :** `bff/README.md`, `docs/RISK_REGISTER.md` (R-03/REL-005), `DDA_P4_CHARIOW_BILLING.md` et `docs/DDA_RELIABILITY_BASELINE_2026-12-01.md` ne donnent pas un statut cohérent sur le déploiement BFF, les secrets Chariow, l'application des migrations et l'activation du billing. Conclusion maintenue : NON RÉCONCILIÉ / NON VÉRIFIABLE; aucune valeur secrète consultée.
+- **Autres statuts :** `docs/PROJECT_STATUS.md` et `README.md` datent du 18 novembre et portent des références Git historiques; ils ne sont pas traités comme état actuel.
+- **Rapport ajouté :** `docs/DDA_RELIABILITY_LOT1_READONLY_2026-12-03.md`, avec baseline, matrice des preuves, risques initiaux et séquence de poursuite.
+- **Limites :** cette passe est documentaire et GitHub read-only. Aucun test applicatif local, accès runtime BFF/Supabase/Chariow, lecture de secret, paiement, migration, changement de code, merge ou déploiement n'a été effectué.
+- **Prochaine action :** revue du diff documentaire et poursuite de l'inspection source-level en lecture seule; demander une preuve autorisée pour tout état externe non vérifiable.
+
+
+## 2026-12-03 — Lot 1 Reliability : inspection source-level ciblée
+
+- **SHA source inspecté :** `main` au commit `ecdd34539784fe11c57e49c8316ec4a0e158e125`.
+- **Auth / rate limiting :** neuf appels `checkAuthRateLimit` observés dans `bff/src/app.js`; les neuf clés correspondantes sont présentes dans `RULES` de `bff/src/rate-limiter.js`. Le comportement fail-open et l'autorisation en l'absence de règle/limiter sont conservés comme arbitrage REL-002, non modifiés.
+- **BFF :** `bff/src/handler.js` assemble les adaptateurs Supabase, SessionStore, BillingStore, EntitlementsStore et RateLimiter et valide la configuration au démarrage; présence du wiring Git confirmée, état runtime distant non prouvé.
+- **Chariow :** vérification HMAC, allowlist produits, métadonnées UUID DDA, limite de corps, déduplication et transitions membership visibles dans le code; pas d'événement explicite de renouvellement récurrent dans la liste prise en charge.
+- **Market data :** adaptateurs Twelve Data/CoinGecko présents; sans clé, statut `not_configured`, en cas d'échec fournisseur, `unavailable`; aucune donnée inventée dans le fallback observé.
+- **Rapport actualisé :** `docs/DDA_RELIABILITY_LOT1_READONLY_2026-12-03.md` enrichi avec les constats source-level et les vérifications restantes.
+- **Limites :** lecture statique via GitHub uniquement; aucun test local ou runtime exécuté, aucun accès aux secrets ou services distants, aucun paiement, aucune migration, aucun code produit modifié, aucun merge ou déploiement.
+- **Prochaine action :** contrôles ciblés en environnement autorisé, revue des PR #312/#334, puis demande de preuves runtime read-only au propriétaire pour les éléments externes non vérifiables.

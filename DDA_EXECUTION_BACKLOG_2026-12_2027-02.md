@@ -1,120 +1,136 @@
-# DDA — Backlog d'exécution initial (décembre 2026 à février 2027)
+# DDA — Backlog d'exécution consolidé (décembre 2026 à février 2027)
 
-Ce backlog organise les chantiers. Décisions confirmées du fondateur : Premium à 15 000 FCFA/mois; DDA Business reporté; priorité technique initiale = Reliability. Les priorités détaillées seront affinées après audit source-level. Une ligne « à auditer » ne signifie pas que le composant est absent.
+**Document de travail aligné sur le Master Product & Engineering Roadmap validé par le fondateur.**  
+**Période :** 1 décembre 2026 – 28 février 2027.  
+**Base de préparation :** `main` au commit `ecdd34539784fe11c57e49c8316ec4a0e158e125` (3 décembre 2026).  
+**Règle :** ce backlog organise l'exécution; il ne vaut pas autorisation de fusion, déploiement, migration distante, paiement, modification de secrets ou de droits en production.
+
+## Décisions fondatrices à préserver
+
+- Premium : **15 000 FCFA/mois**, prix décidé; commercialisation seulement après validation du paiement, des droits serveur et de la release.
+- DDA Business : **reporté**; aucun chantier de lancement dédié sans nouvelle décision.
+- Priorité immédiate : **Reliability**, puis Terminal Foundation et automatisation contrôlée.
+- DDA Intelligence reste pédagogique et productif : aucune prédiction, aucun signal, aucune recommandation personnalisée d'achat/vente.
+- Données de marché : aucune simulation ne doit être présentée comme donnée réelle ou temps réel; licences et droits de redistribution à prouver.
+- Le fondateur conserve l'approbation des changements sensibles, des merges sur `main` et des déploiements.
 
 ## Lot 0 — Gouvernance et continuité agent (P0)
-- [ ] Ajouter et faire relire le Master Charter.
-- [ ] Installer les instructions communes dans AGENTS.md.
-- [ ] Maintenir le `docs/EXECUTION_LOG.md`, Decision Log et Release Checklist.
-- [ ] Évaluer Codex Cloud sur une tâche bornée et réversible.
-- [ ] Comparer une alternative sur exactement la même tâche.
-- [ ] Définir les coûts, limites, durée utile et règles de reprise.
-- [ ] Vérifier que l'agent ne peut pas fusionner ou déployer sans autorisation.
 
-**Acceptation :** l'agent comprend les instructions, produit une branche/PR, exécute les tests demandés, consigne ses résultats et reprend à partir du `docs/EXECUTION_LOG.md`.
+- [ ] Maintenir le Master Charter, ce backlog, les décisions, les risques et la checklist de release cohérents.
+- [ ] Lire les instructions communes et le routage agent avant toute mission.
+- [ ] Tenir `docs/EXECUTION_LOG.md` en append-only.
+- [ ] Pour chaque mission : SHA de base, branche dédiée, fichiers autorisés, risques, tests et critères d'acceptation.
+- [ ] Vérifier qu'aucun agent ne fusionne ou ne déploie sans autorisation explicite.
+- [ ] Évaluer les outils agents sur une tâche bornée et réversible; comparer les coûts et résultats sans migration imposée.
 
-## Lot 1A — Reliability : baseline et priorisation des risques (P0, priorité fondatrice)
-- [ ] Établir une baseline reproductible de la stabilité de main : CI, tests, build, disponibilité et erreurs observables.
-- [ ] Identifier les parcours critiques et leurs modes de défaillance : authentification, Academy Free, BFF, Supabase/RLS, billing/webhooks et droits Premium.
-- [ ] Prioriser les risques selon impact utilisateur, sécurité, intégrité des données et possibilité de récupération.
-- [ ] Définir des critères de fiabilité mesurables et une procédure de rollback pour chaque correctif critique.
+**Acceptation :** reprise possible depuis les journaux; aucun historique effacé; branche/PR et preuves traçables; autorisations respectées.
 
-**Acceptation :** baseline datée et reproductible, risques classés, critères de fiabilité mesurables et plan de correction validé avant modification.
+## Lot 1 — Reliability & état réel (P0, premier lot d'exécution)
 
-## Lot 1B — Cartographie technique vérifiable (P0)
-- [ ] Inventorier les routes et parcours frontend.
-- [ ] Cartographier les modules et dépendances de dist/.
-- [ ] Cartographier les routes, middlewares et services BFF.
-- [ ] Examiner toutes les migrations Supabase et politiques RLS.
-- [ ] Examiner les workflows GitHub Actions et leurs déclencheurs.
-- [ ] Identifier les tests réellement présents et reproductibles.
-- [ ] Vérifier configuration de déploiement et domaines sans toucher aux secrets.
-- [ ] Classer chaque fonctionnalité CONSTRUIT / PARTIEL / SIMULÉ / ABSENT / FUTUR.
-- [ ] Produire une matrice de preuves : fichier, fonction, test, résultat, risque.
+### 1A. Baseline et risques
+- [ ] Capturer la baseline reproductible de `main` : SHA, workflows CI, tests réellement exécutés, build et contrôles disponibles.
+- [ ] Distinguer tests locaux, CI, preview, staging et production.
+- [ ] Établir une matrice des parcours critiques : identité/session, Academy Free, progression, BFF, Supabase/RLS, billing/webhooks et entitlements Premium.
+- [ ] Classer les risques selon impact utilisateur, sécurité, intégrité des données, détection et récupération.
+- [ ] Pour chaque risque critique, documenter preuve, propriétaire, mitigation, test et rollback.
 
-**Acceptation :** rapport reproductible, aucun ancien résultat de test présenté comme preuve actuelle, blocages et dépendances documentés.
+### 1B. Revue des PR et du déploiement
+- [ ] Examiner PR #312 (consentement/analytics) : statut, checks, changements, validations GA4/GTM restantes.
+- [ ] Examiner PR #334 et son chevauchement fonctionnel avec la PR #335 déjà fusionnée; ne pas réintroduire un correctif déjà livré.
+- [ ] Cartographier les environnements frontend, BFF et Supabase; établir la source de déploiement de référence sans modifier les configurations.
+- [ ] Vérifier les domaines, health checks et l'URL BFF sans lire ni exposer les secrets.
+- [ ] Documenter les éléments distants non vérifiables faute d'accès autorisé.
 
-## Lot 2 — Identité, sécurité et parcours Free (P0)
-- [ ] Vérifier inscription, connexion, session, déconnexion et récupération.
-- [ ] Tester deux comptes indépendants et la séparation des données.
-- [ ] Vérifier CSRF, cookies, validation, rate limits et journaux.
-- [ ] Tester les parcours Academy Free sur mobile et desktop.
-- [ ] Vérifier progression et persistance réelles.
-- [ ] Corriger les défauts bloquants identifiés par preuve.
+### 1C. Identité, Academy Free et données
+- [ ] Vérifier les parcours inscription, connexion, session, déconnexion et récupération à partir de preuves actuelles.
+- [ ] Vérifier l'isolation de deux comptes et les permissions serveur.
+- [ ] Classer la progression : locale, synchronisée serveur, non vérifiée.
+- [ ] Vérifier le parcours Free, les états vides/erreurs/offline et les limites affichées.
+- [ ] Examiner migrations Supabase et politiques RLS dans le dépôt; ne pas appliquer de migration ni prétendre que l'état distant est conforme sans preuve.
 
-**Acceptation :** parcours Free utilisable, sessions isolées, contrôles de sécurité documentés, tests reproductibles.
+**Acceptation du Lot 1 :** rapport daté et reproductible; matrice CONSTRUIT / PARTIEL / SIMULÉ / ABSENT / FUTUR / NON VÉRIFIABLE; preuves liées aux fichiers/tests/URLs; risques classés; aucune action de production.
 
-## Lot 3 — Paiements, abonnements et entitlements (P0)
-- [ ] Tracer l'intégration Chariow de bout en bout.
-- [ ] Tester signature, idempotence, événements dupliqués et hors ordre.
-- [ ] Tester paiement confirmé, échec, remboursement et expiration.
-- [ ] Vérifier que le serveur est l'autorité des droits.
-- [ ] Vérifier rapprochement et journal d'événements.
-- [ ] Étudier SaSPay : API, sandbox, webhooks, Mobile Money, frais, règlement et remboursements.
-- [ ] Définir l'adaptateur fournisseur et les critères de sélection.
+## Lot 2 — Paiements, abonnements et entitlements (P0, après la baseline)
 
-**Acceptation :** aucun Premium accordé sur une simple redirection navigateur ; états de paiement et droits cohérents côté serveur. Aucun fournisseur ne remplace l'autre sans décision validée.
+- [ ] Tracer le parcours Chariow du frontend au BFF, Pulse signé, BillingStore, Supabase et entitlements.
+- [ ] Distinguer adaptateur présent, configuration absente, staging testé et production active.
+- [ ] Vérifier les tests signature HMAC, idempotence, événements dupliqués/hors ordre, échec, expiration et révocation.
+- [ ] Confirmer auprès de Chariow les événements réellement disponibles pour les abonnements récurrents avant de promettre un renouvellement mensuel automatique.
+- [ ] Comparer SaSPay à Chariow sur API, sandbox, webhooks, Mobile Money, frais, règlements, remboursements, pays éligibles et support.
+- [ ] Soumettre le choix fournisseur au fondateur; aucun remplacement automatique.
+- [ ] Définir les critères d'acceptation d'un parcours Premium réel et le rapprochement des transactions.
 
-## Lot 4 — Quotas et économie unitaire (P1)
-- [ ] Inventorier les fonctionnalités à coût variable.
-- [ ] Mesurer le coût par requête IA, analyse, donnée et automatisation.
-- [ ] Définir quotas Free et Premium par fonctionnalité.
-- [ ] Concevoir compteur, fenêtre de consommation, dépassement et reset.
-- [ ] Ajouter protections contre abus et appels concurrents.
-- [ ] Préparer le suivi des coûts et de la marge contributive.
+**Acceptation :** aucun accès Premium sur simple retour navigateur; seuls les événements serveur authentifiés et persistés modifient les droits; remboursement/expiration/révocation traités; tests staging prouvés avant activation.
 
-**Acceptation :** quotas appliqués côté serveur, transparents, testés et calibrés sur des coûts observés.
+## Lot 3 — DDA Academy, contenu et UX (P1, en parallèle seulement si sans risque)
 
-## Lot 5 — DDA Terminal et données (P1)
-- [ ] Inventorier le chart pilot et les composants existants.
-- [ ] Définir contrat instrument / timeframe / OHLC / source / timestamp / statut.
-- [ ] Identifier fournisseurs et marchés disponibles.
-- [ ] Obtenir preuves de droits d'affichage et de redistribution commerciale.
-- [ ] Définir adaptateurs et gestion des indisponibilités.
-- [ ] Marquer clairement données simulées, différées et temps réel.
-- [ ] Prioriser un premier marché selon qualité, droits et coût.
+- [ ] Maintenir le parcours Free autonome et cohérent.
+- [ ] Établir l'inventaire des leçons, vidéos, embeds, assets et contenus manquants.
+- [ ] Préparer un VIDEO_REGISTRY : module, leçon, objectif pédagogique, URL/source, statut d'intégration, droits, qualité mobile, solution de repli.
+- [ ] Identifier précisément les vidéos et contenus à fournir par le fondateur; ne pas inventer les assets.
+- [ ] Conserver une CTA principale claire et les états honnêtes des fonctions futures.
+- [ ] Préserver la distinction progression locale / progression synchronisée.
+- [ ] Ne pas reconstruire les surfaces déjà validées sans défaut démontré.
 
-**Acceptation :** un premier parcours de marché fonctionne avec source et statut visibles, sans affirmation non vérifiée de temps réel ni redistribution non autorisée.
+**Acceptation :** inventaire éditorial exploitable, gaps précis, UX cohérente sur mobile, aucune promesse non livrée.
 
-## Lot 6 — DDA Partners et affiliation (P1/P2)
-- [ ] Inventorier les programmes existants et leurs conditions.
-- [ ] Vérifier l'éligibilité géographique et les contrats.
-- [ ] Définir divulgation des commissions et avertissements de risque.
-- [ ] Concevoir les fiches partenaires et liens suivis.
-- [ ] Définir attribution, conversion, commission attendue et encaissée.
-- [ ] Préparer reporting sans exposer les données personnelles.
+## Lot 4 — Terminal Foundation & données (P1, après validation du périmètre)
 
-**Acceptation :** parcours transparent, suivi testable, commissions non confondues avec revenus encaissés.
+- [ ] Inventorier le pilote Lightweight Charts et son état de branche; vérifier les fichiers réellement présents avant intégration.
+- [ ] Séparer Terminal Foundation (cockpit pédagogique), Chart Core (moteur graphique) et Terminal connecté (marchés autorisés).
+- [ ] V1 Foundation : reprendre l'apprentissage, prochaine action, progression, activité récente, Journal & Plan, ressources et états honnêtes.
+- [ ] Conserver `DDALearning.nextActionable()` comme source de la prochaine action et le moteur d'entitlements comme autorité des droits.
+- [ ] Définir le contrat instrument/timeframe/OHLC/source/timestamp/statut et les états d'indisponibilité.
+- [ ] Vérifier fournisseurs, marchés, latence, coûts et droits d'affichage/redistribution avant toute donnée réelle.
+- [ ] Maintenir les scénarios synthétiques clairement étiquetés; aucune exécution d'ordre, aucun signal et aucune connexion broker en V1 Foundation.
 
-## Lot 7 — n8n et Higgsfield (P2)
-- [ ] Lister les workflows à faible risque.
-- [ ] Garder paiement, entitlements et état métier hors de n8n.
-- [ ] Définir secrets, journalisation, reprise et alertes.
-- [ ] Choisir une première automatisation mesurable.
-- [ ] Définir le pipeline de production Higgsfield vers stockage média optimisé.
+**Acceptation :** périmètre V1 documenté, parcours utile et cohérent avec le Learning Engine, états de données explicites; aucune revendication live non prouvée.
 
-**Acceptation :** workflow non critique documenté, idempotent si nécessaire, avec gestion d'échec ; assets créatifs stockés sans dépendance runtime à Higgsfield.
+## Lot 5 — DDA Partners / affiliation (P1)
 
-## Lot 8 — DDA Business (reporté par décision du fondateur)
-**Statut : FUTUR / EN ATTENTE.** Aucun lancement, campagne, développement dédié ou engagement de prix à ce stade. Reprendre uniquement après une nouvelle décision explicite du fondateur et validation de la capacité opérationnelle.
-- [ ] Recherche besoins utilisateurs professionnels.
-- [ ] Définir le périmètre de valeur distinct du Premium.
-- [ ] Chiffrer coûts de support, outils et prestations.
-- [ ] Tester l'offre et les opérations avant commercialisation.
-- [ ] Réévaluer le prix et les conditions uniquement lors de la réouverture formelle du chantier.
-- [ ] Préparer migration des droits et quotas si nouvelle formule.
+- [ ] Inventorier les programmes et contrats existants, dont Deriv, HFM, XM et Weltrade, sans présumer de leur disponibilité en Côte d'Ivoire.
+- [ ] Vérifier éligibilité territoriale, conditions, conformité et droits d'usage des marques.
+- [ ] Définir les divulgations de commissions et avertissements de risque.
+- [ ] Concevoir des fiches pédagogiques neutres et liens suivis initiés par l'utilisateur.
+- [ ] Séparer clics, leads, conversions attribuées, commissions validées et commissions encaissées.
+- [ ] Prévoir reporting respectueux des données personnelles; ne jamais classer un partenaire selon sa commission.
 
-**Acceptation :** offre différenciée, livrable, supportable et économiquement viable.
+**Acceptation :** aucun lien affilié actif sans validation des conditions, divulgation visible et mesure testable; aucune incitation au dépôt.
 
-## Ordre de livraison proposé
-1. Lot 0 : gouvernance et continuité agent.
-2. Lots 1A et 1B : baseline Reliability et cartographie technique source-level.
-3. Lot 2 : identité, sécurité et parcours Free.
-4. Lot 3.
-5. Lot 4.
-6. Lot 5.
-7. Lot 6.
-8. Lot 7.
-9. Lot 8 après validation de son déclencheur.
+## Lot 6 — Quotas et économie unitaire (P1)
 
-Aucune tâche n'est considérée comme terminée sans preuve de code, test ou validation opérationnelle correspondant à son niveau.
+- [ ] Inventorier les fonctionnalités à coût variable : IA, analyses, génération, données et automatisations.
+- [ ] Mesurer les coûts observés avant de fixer les quotas.
+- [ ] Définir les compteurs, fenêtres, dépassements, resets et protections côté serveur.
+- [ ] Suivre coût par utilisateur actif et marge contributive.
+
+**Acceptation :** quotas serveur transparents, testés et calibrés sur des coûts observés.
+
+## Lot 7 — Automatisation et médias (P2)
+
+- [ ] Identifier une automatisation n8n non critique et mesurable.
+- [ ] Garder paiements, entitlements et états métier hors de n8n.
+- [ ] Définir secrets, journalisation, reprise, idempotence et alertes.
+- [ ] Définir le pipeline Higgsfield vers stockage média optimisé; aucun asset critique ne dépend du service de génération à l'exécution.
+
+**Acceptation :** workflow documenté, réversible, avec gestion d'échec et bénéfice mesuré.
+
+## Lot 8 — DDA Business (reporté)
+
+**Statut : FUTUR / EN ATTENTE.** Aucun lancement, campagne, développement dédié ou engagement de prix avant une nouvelle décision explicite du fondateur.
+
+## Séquencement décembre 2026 – février 2027
+
+1. **Décembre :** Lot 0 puis Lot 1 Reliability; démarrer l'inventaire éditorial et la revue affiliation sans modifier le produit.
+2. **Janvier :** Lot 2 paiement en staging si dépendances disponibles; Lot 3 contenus/UX; cadrage et incréments bornés du Lot 4.
+3. **Février :** Lot 5 affiliation contrôlée, Lot 6 quotas, Lot 7 automatisation et préparation de release selon les preuves obtenues.
+
+Le calendrier est une séquence cible, pas une promesse de livraison si des dépendances externes restent bloquées.
+
+## Règles de clôture
+
+- Une tâche n'est terminée qu'avec preuve de code, test ou validation opérationnelle correspondant à son niveau.
+- Une PR ouverte n'est pas une fonctionnalité livrée.
+- Une preview n'est pas la production.
+- Une configuration présente dans le dépôt n'est pas une configuration active.
+- Aucun merge sur `main`, déploiement, migration distante, paiement réel, changement de secret ou modification de droits sans approbation explicite du fondateur.
