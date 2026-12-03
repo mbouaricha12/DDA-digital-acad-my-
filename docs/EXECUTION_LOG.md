@@ -120,3 +120,15 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Limites :** aucun changement de code, aucun accès secret, aucune modification d'environnement ou de production, aucune migration distante, aucun paiement, aucun merge et aucun déploiement autorisés par cette entrée.
 - **Statut :** la branche documentaire a été créée; la revue du diff et les contrôles de cohérence restent à effectuer. Aucun nouveau résultat de test n'est revendiqué.
 - **Prochaine action :** contrôler les trois fichiers modifiés, ouvrir une PR en brouillon et effectuer le Lot 1 en lecture seule; ne pas fusionner.
+
+
+## 2026-12-03 — Lot 1 Reliability : triage documentaire initial (lecture seule)
+
+- **Base examinée :** `main` SHA `ecdd34539784fe11c57e49c8316ec4a0e158e125`.
+- **Baseline GitHub :** PR #335 fusionnée; E2E regression, code coverage, CodeQL Advanced et vérification/déploiement statique GitHub Pages terminés avec succès sur ce SHA.
+- **PR concurrentes :** #312 ouverte; #334 ouverte en brouillon; aucune branche concurrente modifiée.
+- **Contradiction critique documentée :** `bff/README.md`, `docs/RISK_REGISTER.md` (R-03/REL-005), `DDA_P4_CHARIOW_BILLING.md` et `docs/DDA_RELIABILITY_BASELINE_2026-12-01.md` ne donnent pas un statut cohérent sur le déploiement BFF, les secrets Chariow, l'application des migrations et l'activation du billing. Conclusion maintenue : NON RÉCONCILIÉ / NON VÉRIFIABLE; aucune valeur secrète consultée.
+- **Autres statuts :** `docs/PROJECT_STATUS.md` et `README.md` datent du 18 novembre et portent des références Git historiques; ils ne sont pas traités comme état actuel.
+- **Rapport ajouté :** `docs/DDA_RELIABILITY_LOT1_READONLY_2026-12-03.md`, avec baseline, matrice des preuves, risques initiaux et séquence de poursuite.
+- **Limites :** cette passe est documentaire et GitHub read-only. Aucun test applicatif local, accès runtime BFF/Supabase/Chariow, lecture de secret, paiement, migration, changement de code, merge ou déploiement n'a été effectué.
+- **Prochaine action :** revue du diff documentaire et poursuite de l'inspection source-level en lecture seule; demander une preuve autorisée pour tout état externe non vérifiable.
