@@ -106,3 +106,17 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Actions non effectuées :** aucun accès Supabase distant, aucune migration/commande SQL de modification, aucun changement RLS, secret, configuration, paiement, déploiement ou merge.
 - **Portée REL-004 :** cette passe corrige les statuts documentaires post-fusion. Elle ne prétend pas résoudre toutes les contradictions opérationnelles de la documentation BFF; celles-ci restent à vérifier séparément.
 
+
+
+## 2026-12-03 — Alignement Master Product & Engineering Roadmap (branche documentaire)
+
+- **Décision du fondateur :** validation du Master Product & Engineering Roadmap consolidé et autorisation de préparer l'alignement documentaire ainsi que le premier lot d'exécution.
+- **Base Git vérifiée :** `main` SHA `ecdd34539784fe11c57e49c8316ec4a0e158e125`.
+- **Branche de travail créée :** `docs/master-roadmap-alignment-2026-12`, créée depuis le SHA de base ci-dessus.
+- **Périmètre documentaire :** nouveau `DDA_MASTER_PRODUCT_ENGINEERING_ROADMAP_2026-12.md`; alignement de `DDA_EXECUTION_BACKLOG_2026-12_2027-02.md`; ajout de cette entrée append-only.
+- **Décisions reprises sans modification :** Premium 15 000 FCFA/mois; DDA Business reporté; priorité Reliability; pas de données de marché live sans source et droits prouvés; DDA Intelligence pédagogique uniquement.
+- **État de départ vérifié :** PR #335 fusionnée dans main; workflows E2E, couverture, CodeQL et GitHub Pages terminés avec succès sur le SHA de base. PR #312 ouverte; PR #334 ouverte en brouillon et à comparer à #335 avant tout travail de code.
+- **Premier lot autorisé :** Lot 1 Reliability & état réel, en lecture seule : baseline CI/tests, cartographie identité/Academy Free/BFF/Supabase/RLS/billing/entitlements, matrice de preuves et registre de risques.
+- **Limites :** aucun changement de code, aucun accès secret, aucune modification d'environnement ou de production, aucune migration distante, aucun paiement, aucun merge et aucun déploiement autorisés par cette entrée.
+- **Statut :** la branche documentaire a été créée; la revue du diff et les contrôles de cohérence restent à effectuer. Aucun nouveau résultat de test n'est revendiqué.
+- **Prochaine action :** contrôler les trois fichiers modifiés, ouvrir une PR en brouillon et effectuer le Lot 1 en lecture seule; ne pas fusionner.
