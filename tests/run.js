@@ -1047,7 +1047,6 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     const page = await context.newPage();
     let analyticsLoadedWithUrl = '';
     await page.route('https://analytics.test/static/array.js', route => {
-      analyticsLoadedWithUrl = page.url();
       return route.fulfill({
         status: 200,
         contentType: 'application/javascript',
@@ -1055,6 +1054,9 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
       });
     });
     await page.goto(`${BASE}/?utm_source=ada%40example.com&utm_medium=email#landing`);
+    // The test stub already provides window.posthog, so no script request is
+    // required. Read the browser URL after public.js has removed raw UTM data.
+    analyticsLoadedWithUrl = page.url();
     await waitForPageState(page, () => window.DDAAnalytics?.getTransport() === 'posthog', { description: 'PostHog analytics transport' });
     await page.evaluate(() => window.DDAAnalytics.send('landing_visit', {
       source: 'ada@example.com',

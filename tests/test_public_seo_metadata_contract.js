@@ -98,11 +98,12 @@ for (const id of ['M1.1', 'M1.2', 'M1.3']) {
   assert.match(app, new RegExp(`id: '${id}'[\\s\\S]{0,350}permission: 'lesson_m01'`), `${id}: M1 must use the Free authenticated lesson permission`);
 }
 const landingDescription = landing.match(/<meta name="description" content="([^"]+)"/i)?.[1];
-assert.ok(landingDescription?.includes('DDA Free ouvre trois fondations M0'));
+const officialLandingDescription = 'Darius Digital Academy est une plateforme de formation numérique dédiée à l’apprentissage pratique de la finance, de l’investissement et de la compréhension des marchés en Afrique francophone.';
+assert.equal(landingDescription, officialLandingDescription);
 assert.ok(!descriptions.has(landingDescription), 'homepage description must be unique against other public pages');
 assert.equal(landing.match(/<meta property="og:description" content="([^"]+)"/i)?.[1], landingDescription);
 assert.equal(landing.match(/<meta name="twitter:description" content="([^"]+)"/i)?.[1], landingDescription);
-assert.ok(landing.includes('DDA Free ouvre trois fondations M0. Trois leçons M1 complètent le catalogue et nécessitent le droit avancé correspondant.'));
+assert.ok(landing.includes('DDA Free ouvre trois fondations pour comprendre les marchés. Le catalogue ajoute trois leçons avancées, qui nécessitent le droit avancé correspondant et ne font pas partie du parcours Free.'));
 // Hero reconception (2026-11-21, founder-approved): the figure photo is now
 // layered over a CSS/SVG fintech scene (globe + candlesticks + data-line),
 // not a single flat banner image. The SEO/accessibility requirement that

@@ -54,7 +54,7 @@ const landing = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 assert.match(landing, /<link rel="canonical" href="https:\/\/dariusdigitalacademy\.com\/">/);
 assert.match(landing, /<meta property="og:url" content="https:\/\/dariusdigitalacademy\.com\/">/);
 assert.match(landing, /<script type="application\/ld\+json">/);
-assert.match(landing, /"@type": "Organization"/);
+assert.match(landing, /"@type": (?:\["EducationalOrganization", "Organization"\]|"Organization")/);
 assert.match(landing, /"@type": "WebSite"/);
 
 const academy = fs.readFileSync(path.join(dist, 'academy.html'), 'utf8');
