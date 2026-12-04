@@ -114,3 +114,10 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Validation locale :** syntaxe de `dist/*.js` PASS; 125 fichiers `tests/test_*.js` exécutés sous `set -e` PASS; registre des routes PASS; smoke test `tests/smoke_app_boot.js` PASS; régression Playwright `tests/run.js` : 141 passés, 0 échec. `git diff --check origin/main` est propre. Le `git diff --check` brut, comparé au head précédent, signale des espaces de fin dans des documents hérités de `main`; ces lignes hors périmètre ne sont pas modifiées.
 - **CI GitHub :** les échecs initiaux appartiennent aux runs `46560780562`, `46560780585` et `46560780586` du head précédent; ils ne sont pas considérés comme une validation du nouveau code. Les workflows devront être recalculés sur le nouveau head après publication.
 - **Actions non effectuées :** aucun merge dans `main`, aucun déploiement GitHub Pages/production, aucun changement de secret, de configuration GTM, de compte ou de propriété analytics.
+
+## 2026-12-04 — Résultats CI GitHub post-publication de la PR #312
+
+- **Head contrôlé :** `41df966ce5fe819d3ce27c1b152f45dc8a383575`, branche `feat/dda-gtm-consent-20261128`; PR #312 toujours ouverte vers `main`.
+- **Résultats :** 12 checks réussis, 2 ignorés, 0 échec, 0 en attente. DDA Product Gate, les deux exécutions E2E, CodeQL, couverture, vérification Pages et contrôles de registre ont réussi.
+- **Portée Pages :** le job de vérification et de création d’artefact de preview a réussi; le job `deploy` a été ignoré car l’événement est une pull request. Supabase Preview a également été ignoré. Il n’y a donc eu aucune publication du site.
+- **État final :** branche de PR mise à jour et contrôlée; aucun merge dans `main` ni déploiement production effectué.
