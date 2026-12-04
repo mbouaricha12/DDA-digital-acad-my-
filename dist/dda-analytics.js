@@ -80,6 +80,15 @@
     premium_weekly_review_completed: 'premium_weekly_review_completed',
     progress_card_shared: 'progress_card_shared'
   };
+  // GTM owns the GA4 measurement ID and tags; this bundle only emits
+  // consent-gated custom events and never embeds a GA4 script or ID.
+  const GA4_EVENTS = {
+    landing_viewed: 'page_view',
+    signup_completed: 'sign_up',
+    premium_track_viewed: 'view_item',
+    premium_subscribe_cta_clicked: 'select_content',
+    premium_checkout_started: 'begin_checkout'
+  };
   const SAFE_PROP_KEYS = ['source', 'medium', 'campaign', 'content', 'referrer', 'broker', 'section', 'position', 'view', 'lesson'];
   const SAFE_PROP_VALUES = {
     broker: new Set(['Deriv', 'HFM', 'Weltrade', 'XM']),
@@ -210,6 +219,13 @@
     const distinctId = safeVisitorId(props && props.visitorId);
     entry.props = props_;
     entry.distinctId = distinctId;
+    // Keep the second gate even though dda-consent.js loads GTM only after
+    // consent: it protects against a cached container already on the page.
+    const ga4Name = GA4_EVENTS[name];
+    if (analyticsConsent && ga4Name && typeof window !== 'undefined') {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ event: ga4Name, dda_event_source: 'dda', ...props_ });
+    }
     try {
       if (transport === 'posthog' && typeof window.posthog !== 'undefined' && distinctId) {
         window.posthog.identify(distinctId);

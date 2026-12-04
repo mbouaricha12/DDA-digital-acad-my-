@@ -4056,7 +4056,15 @@ body:has(#dashboard.view.active) .topbar{
 .resource-library-category:first-child{margin-top:0}
 .resource-library-category-title{font-size:1rem;font-weight:700;letter-spacing:.01em;margin-bottom:10px;padding-left:14px;border-left:2px solid var(--dda-gold,#C99A45)}
 
-/* Membership UX release candidate: keep the offer zone close to the orientation copy. */
+/* UX V1: merge parcours links into Ecosystem and remove unjustified auth centering. */
+#landing .landing-pathway-links{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:18px}
+#landing .landing-pathway-links a{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 0;color:var(--gold-soft);font-size:13px;font-weight:700;text-decoration:none;border-bottom:1px solid rgba(240,207,138,.22)}
+#landing .landing-pathway-links a:hover,#landing .landing-pathway-links a:focus-visible{color:#fff;border-color:rgba(240,207,138,.68);text-decoration:underline;text-underline-offset:3px;outline:2px solid #f5c96b;outline-offset:3px;border-radius:3px}
+@media(max-width:859px){#landing .landing-pathway-links{gap:6px 12px;margin-top:14px}#landing .landing-pathway-links a{min-height:32px;font-size:12px}}
+@media(min-width:860px){body.dda-auth-shell #access{min-height:0;align-items:start}body.dda-auth-shell #access .access-shell{min-height:0;align-items:start}}
+
+
+/* Membership RC: reduce the intro-to-offer gap and keep offer cards visible in Preview. */
 #membership > .section-intro{margin-bottom:18px}
 #membership > .section-intro h1{margin-bottom:10px}
 #membership .membership-status-line{margin-bottom:16px}

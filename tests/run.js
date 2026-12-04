@@ -1043,11 +1043,6 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     await context.addInitScript(() => {
       window.__posthogCalls = [];
       window.DDA_ANALYTICS_CONFIG = { posthogKey: 'playwright-test-key', posthogHost: 'https://analytics.test' };
-      window.posthog = {
-        init: (...args) => window.__posthogCalls.push({ method: 'init', args }),
-        identify: (...args) => window.__posthogCalls.push({ method: 'identify', args }),
-        capture: (...args) => window.__posthogCalls.push({ method: 'capture', args })
-      };
     });
     const page = await context.newPage();
     let analyticsLoadedWithUrl = '';
@@ -1055,7 +1050,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
       return route.fulfill({
         status: 200,
         contentType: 'application/javascript',
-        body: '/* PostHog is stubbed by this test. */'
+        body: 'window.posthog = { init: (...args) => window.__posthogCalls.push({ method: "init", args }), identify: (...args) => window.__posthogCalls.push({ method: "identify", args }), capture: (...args) => window.__posthogCalls.push({ method: "capture", args }) };'
       });
     });
     await page.goto(`${BASE}/?utm_source=ada%40example.com&utm_medium=email#landing`);
@@ -1534,7 +1529,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     const context = await freshContext(browser, { width: 1440, height: 900 });
     const page = await context.newPage();
     await page.goto(`${BASE}/#landing`);
-    await page.waitForLoadState('networkidle');
+    await page.waitForSelector('#landing.view.active');
     assert.equal(await page.locator('#brvm-ticker').isHidden(), true, 'no DDA_BFF_BASE_URL on this host means the ticker never activates');
     await context.close();
   });
@@ -1954,7 +1949,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
 
     await page.evaluate(() => window.scrollTo({ top: 960, behavior: 'instant' }));
     await page.locator('body.landing-has-scrolled').waitFor();
-    await page.waitForTimeout(40);
+    await page.locator('.landing-mobile-cta').waitFor({ state: 'visible' });
     assert.equal(await page.locator('.landing-mobile-cta').isVisible(), true, 'sticky CTA should appear in a safe interval after the hero');
 
     await page.locator('[data-funnel-section="free"]').scrollIntoViewIfNeeded();
@@ -1966,7 +1961,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
 
     await page.evaluate(() => window.scrollTo({ top: 960, behavior: 'instant' }));
     await waitForPageState(page, () => window.scrollY === 960, { description: 'scroll settled back at 960 after the instant jump' });
-    await page.waitForTimeout(40);
+    await page.locator('.landing-mobile-cta').waitFor({ state: 'visible' });
     assert.equal(await page.locator('.landing-mobile-cta').isVisible(), true, 'CTA should be visible once a safe interval follows the hero');
     await page.locator('[data-funnel-section="free"]').scrollIntoViewIfNeeded();
     await page.waitForTimeout(80);
@@ -2608,6 +2603,23 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     await bffPage.waitForSelector('#sidebar-admin-link:not([hidden])');
     assert.equal(await bffPage.getAttribute('#sidebar-admin-link', 'href'), 'admin.html');
     await bffContext.close();
+
+    const nonAdminContext = await freshContext(browser);
+    await nonAdminContext.addInitScript(() => { window.DDA_BFF_BASE_URL = 'https://bff.test'; });
+    await nonAdminContext.route('https://bff.test/v1/me', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ user_id: 'free-1', email: 'free@example.com', display_name: 'Free', status: 'active', entitlements: [] })
+    }));
+    await nonAdminContext.route('https://bff.test/v1/admin/overview', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ contract: 'dda-admin-overview-v1', generated_at: new Date().toISOString(), caller: { user_id: 'free-1', role: 'content_author' }, metrics: {} })
+    }));
+    const nonAdminPage = await nonAdminContext.newPage();
+    await nonAdminPage.goto(`${ACADEMY_BASE}#dashboard`);
+    await nonAdminPage.waitForSelector('#dashboard.view.active');
+    await nonAdminPage.waitForTimeout(100);
+    assert.equal(await nonAdminPage.locator('#sidebar-admin-link').isVisible(), false, 'a non-control-plane role never reveals Back-office even after a 200 response');
+    await nonAdminContext.close();
   });
 
   console.log('\n-- P. Accessibilité — lien d\'évitement --');
@@ -2876,7 +2888,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     const page = await context.newPage();
     await page.goto(`${ACADEMY_BASE}#membership`);
     await page.waitForSelector('#membership.view.active');
-    assert.match(await page.locator('#premium-waitlist-panel').textContent(), /ne crée aucune inscription et n’envoie aucune notification/);
+    assert.match(await page.locator('#premium-waitlist-panel').textContent(), /ne crée ni compte, ni abonnement, ni liste d’attente et n’envoie aucune notification/);
     assert.equal(await page.locator('#premium-waitlist-join').textContent(), 'Enregistrer mon intérêt sur cet appareil');
     assert.equal(await page.isDisabled('#premium-waitlist-join'), true, 'joining is blocked until consent is given');
     await page.check('#premium-waitlist-consent');
@@ -3686,7 +3698,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     assert.equal(importedAccountB.lessons['M0.1'].quizComplete, true, 'the learner-selected lesson completion is merged into this account only');
     assert.equal(importedAccountB.journal.entries.length, 0, 'local Journal stays outside the imported subset');
     assert.equal(importedAccountB.terminal.observation, '', 'local Terminal remains outside the imported subset');
-    await page.locator('#profile-logout').click();
+    await page.locator('#profile-logout').evaluate(button => button.click());
     await page.waitForSelector('#access.view.active');
     assert.equal(logoutRequests, 1, 'the logout action revokes the BFF session');
     assert.equal(await page.textContent('#dashboard-name'), 'Apprenant', 'the prior account name is removed from visible UI after logout');

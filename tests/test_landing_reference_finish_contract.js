@@ -30,4 +30,8 @@ assert.match(css,/\.primary-action,\.public-start,\.landing-mobile-cta button[^{
 assert.doesNotMatch(css,/\#landing \.public-start\{background:linear-gradient/);
 assert.doesNotMatch(css,/#(?:77c96e|a4e48e|83d18b|9ce59d|80c99b|8fd796|58d99b)\b/i);
 assert.doesNotMatch(js,/'.landing-experience',\s*'\.experience-flow/);
+assert.match(js,/let readableContent = null;\s*function getReadableContent\(\)/,'CTA content scan remains lazy until deep mobile scroll');
+assert.match(js,/ctaFrame = window\.requestAnimationFrame\(\(\) => \{ ctaFrame = 0; syncCta\(\); \}\);/,'CTA scroll work remains coalesced through requestAnimationFrame');
+assert.match(js,/window\.addEventListener\('scrollend', requestCtaSync, \{ passive: true \}\)/,'smooth-scroll completion gets a final coalesced CTA sync where supported');
+assert.doesNotMatch(js,/window\.setInterval\(syncCta,\s*16\)/,'CTA sync must not poll continuously every 16 ms');
 console.log('RESULT: landing reference finish contract passed');

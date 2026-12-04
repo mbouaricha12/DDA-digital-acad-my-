@@ -23,6 +23,9 @@ assert(publicJs.includes('dariusdigitalacademy@gmail.com'), 'Le contact doit uti
 assert(publicJs.includes('Aucun rendement'), 'Les risques financiers doivent être explicitement documentés');
 assert(publicJs.includes('Dernière mise à jour'), 'Les documents légaux doivent afficher une date de mise à jour');
 assert(publicJs.includes('préfère') || publicJs.includes('prefers-reduced-motion'), 'Les limites d’accessibilité doivent être documentées');
+assert(publicJs.includes('GTM-TRR25PJT') && publicJs.includes('PostHog'), 'La politique de confidentialité doit refléter les fournisseurs effectivement intégrés');
+assert(!publicJs.includes('Aucun identifiant ni hôte d’analytics externe n’est configuré'), 'Le runtime ne doit pas contredire le consentement analytics actif');
+assert(publicJs.includes('Gérer mes préférences de confidentialité'), 'Le runtime doit expliquer comment rouvrir les préférences de consentement');
 assert(!/contact@|support@|hello@|info@/i.test(publicJs), 'Aucune adresse e-mail fictive ne doit être inventée');
 assert(publicJs.includes('dariusdigitalacademy@gmail.com'), 'L’adresse officielle DDA doit être publiée dans les surfaces de contact');
 assert(publicJs.includes('https://t.me/+Wny_VS9f-blmOWFk'), 'Le canal Telegram officiel doit être publié');

@@ -67,7 +67,9 @@ function configFromEnv(env = process.env) {
     // round trip through Supabase and Google, never an e-mail inbox check —
     // a few minutes is deliberately generous for a slow consent screen
     // without leaving it valid any longer than that single hop needs.
-    oauthVerifierTtlMs: Number(env.OAUTH_VERIFIER_TTL_MS || 10 * 60 * 1000)
+    oauthVerifierTtlMs: Number(env.OAUTH_VERIFIER_TTL_MS || 10 * 60 * 1000),
+    readinessCacheMs: Number(env.READINESS_CACHE_MS || 5000),
+    readinessTimeoutMs: Number(env.READINESS_TIMEOUT_MS || 1000)
   };
 }
 
@@ -82,6 +84,9 @@ function validateRuntimeConfig(config, env = process.env) {
   }
   if (!Number.isFinite(config.recoveryVerifierTtlMs) || config.recoveryVerifierTtlMs <= 0 || !Number.isFinite(config.signupVerifierTtlMs) || config.signupVerifierTtlMs <= 0 || !Number.isFinite(config.oauthVerifierTtlMs) || config.oauthVerifierTtlMs <= 0) {
     issues.push('PKCE verifier TTLs (PASSWORD_RECOVERY_VERIFIER_TTL_MS, SIGNUP_VERIFIER_TTL_MS, OAUTH_VERIFIER_TTL_MS) must be positive');
+  }
+  if (!Number.isFinite(config.readinessCacheMs) || config.readinessCacheMs < 0 || !Number.isFinite(config.readinessTimeoutMs) || config.readinessTimeoutMs <= 0) {
+    issues.push('Readiness cache/timeout values must be valid (READINESS_CACHE_MS >= 0, READINESS_TIMEOUT_MS > 0)');
   }
   if (!config.secureCookies) issues.push('BFF_COOKIE_SECURE must be true for __Host- cookies');
   if (Buffer.from(String(config.sessionEncryptionKey || ''), 'base64url').length !== 32) issues.push('SESSION_ENCRYPTION_KEY must decode to exactly 32 bytes');
@@ -398,7 +403,7 @@ function parsePageParams(url, { maxPerPage = 200 } = {}) {
   return { page, perPage };
 }
 
-function createBff({ config = configFromEnv(), auth, sessions, entitlements = null, billingStore = null, businessStore, brvmPublicationStore = null, mutationStore = null, adminRoles = null, accessAudit = null, rateLimiter = null, progressStore = null, entitlementsStore = null, aiAssistant = null, chariowConfig = chariowConfigFromEnv(), marketDataConfig = marketDataConfigFromEnv(), communityStore = null, premiumResourcesStore = new MemoryResourcesStore(), resourceFileStorage = new MemoryFileStorage(), resourceUploadMaxBytes = 4 * 1024 * 1024, clock = () => new Date(), logger = () => {} }) {
+function createBff({ config = configFromEnv(), auth, sessions, entitlements = null, billingStore = null, businessStore, brvmPublicationStore = null, mutationStore = null, adminRoles = null, accessAudit = null, rateLimiter = null, progressStore = null, entitlementsStore = null, aiAssistant = null, chariowConfig = chariowConfigFromEnv(), marketDataConfig = marketDataConfigFromEnv(), communityStore = null, premiumResourcesStore = new MemoryResourcesStore(), resourceFileStorage = new MemoryFileStorage(), resourceUploadMaxBytes = 4 * 1024 * 1024, readiness = null, clock = () => new Date(), logger = () => {} }) {
   if (!auth || !sessions) throw new Error('auth and sessions adapters are required');
   let marketQuotesCache = null;
   businessStore = businessStore || {
@@ -457,12 +462,12 @@ function createBff({ config = configFromEnv(), auth, sessions, entitlements = nu
     return hasEntitlement(snapshot, now, 'premium_track');
   }
 
-  // M1.1-M1.3 are reserved for the advanced_modules entitlement (CDCP-OS
-  // §4.2, arbitrage D1 Option B) — never DDA Free. See
-  // bff/src/m1-content.js's header comment and docs/RISK_REGISTER.md R-04
-  // for why this check exists and what it closes.
-  function hasAdvancedModulesAccess(snapshot, now) {
-    return hasEntitlement(snapshot, now, 'advanced_modules');
+  // M1.1-M1.3 are Free authenticated lessons. Authentication remains a
+  // server-side boundary because their authored content is never shipped in
+  // public bundles. `advanced_modules` is retained only as a historical/
+  // compatibility entitlement and is not consulted by the M1 runtime.
+  function hasAuthenticatedM1Access() {
+    return true;
   }
 
   async function createSession(userId, provider, req) {
@@ -570,6 +575,14 @@ function createBff({ config = configFromEnv(), auth, sessions, entitlements = nu
         return json(res, 204, undefined);
       }
       if (method === 'GET' && path === '/healthz') return json(res, 200, { status: 'ok' });
+      if (method === 'GET' && path === '/readyz') {
+        if (!readiness || typeof readiness.check !== 'function') return json(res, 503, { status: 'not_ready' });
+        const result = await readiness.check();
+        return json(res, result.ready ? 200 : 503, {
+          status: result.ready ? 'ready' : 'not_ready',
+          checks: Object.fromEntries(Object.entries(result.checks).map(([name, ok]) => [name, ok ? 'ok' : 'unavailable']))
+        });
+      }
       // Pre-launch funnel audit (2026-11): dda-analytics.js was reading
       // window.DDA_ANALYTICS_CONFIG, but nothing in the static dist/ bundle
       // ever set it -- there is no build step to inject an env var into a
@@ -1034,17 +1047,14 @@ function createBff({ config = configFromEnv(), auth, sessions, entitlements = nu
           throw error;
         }
       }
-      // Real M1 lesson content (docs/RISK_REGISTER.md R-04): the only place
-      // M1.1/M1.2/M1.3's text, exercises and quiz answers live now — see
-      // bff/src/m1-content.js's header comment for why this route exists.
-      // Mirrors /v1/premium/preview and /v1/premium/content/:lessonId
-      // exactly, but gated on hasAdvancedModulesAccess() instead — M1 has no
-      // free-preview lesson (unlike P2.1), so every M1.* id requires it.
+      // Real M1 lesson content: the only place M1.1/M1.2/M1.3's text,
+      // exercises and quiz answers live now. The route is authenticated, but
+      // deliberately does not require a commercial entitlement: M1 is Free
+      // authentifié and `advanced_modules` is compatibility-only.
       if (method === 'GET' && path === '/v1/m1/preview') {
         const current = await withUser(req, res, requestId); if (!current) return;
-        const snapshot = await currentEntitlements(current.user.user_id);
-        if (!hasAdvancedModulesAccess(snapshot, clock())) return sendError(res, 403, 'advanced_modules_required', 'An active advanced_modules entitlement is required.', requestId);
-        return json(res, 200, { resource: 'm1_preview', entitlement: 'advanced_modules', server_authorized: true });
+        if (!hasAuthenticatedM1Access()) return sendError(res, 403, 'm1_authentication_required', 'An authenticated DDA account is required.', requestId);
+        return json(res, 200, { resource: 'm1_preview', access: 'authenticated_free', server_authorized: true });
       }
       if (method === 'GET' && path.startsWith('/v1/m1/content/')) {
         const lessonId = path.slice('/v1/m1/content/'.length);
@@ -1052,8 +1062,7 @@ function createBff({ config = configFromEnv(), auth, sessions, entitlements = nu
           return sendError(res, 404, 'not_found', 'Unknown lesson id.', requestId);
         }
         const current = await withUser(req, res, requestId); if (!current) return;
-        const snapshot = await currentEntitlements(current.user.user_id);
-        if (!hasAdvancedModulesAccess(snapshot, clock())) return sendError(res, 403, 'advanced_modules_required', 'An active advanced_modules entitlement is required.', requestId);
+        if (!hasAuthenticatedM1Access()) return sendError(res, 403, 'm1_authentication_required', 'An authenticated DDA account is required.', requestId);
         return json(res, 200, { lesson: M1_CONTENT[lessonId] });
       }
       if (method === 'POST' && path === '/v1/ai/ask') {
