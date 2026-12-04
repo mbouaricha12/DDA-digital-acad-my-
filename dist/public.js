@@ -10,6 +10,7 @@
 
   const initialAttribution = window.DDA_INITIAL_ATTRIBUTION || {};
   const route = '#landing';
+  const scheduleIdle = window.requestIdleCallback || ((callback) => setTimeout(callback, 1));
   try {
     const state = window.DDA.load();
     window.DDA.save({ ...state, acquisition: window.DDA.captureAcquisition(state, {
@@ -59,6 +60,7 @@
     track(link.dataset.analytics, { view: 'landing', position: link.dataset.funnelPosition });
   }));
 
+  scheduleIdle(() => {
   /* DDA Visual Identity V2 — progressive reveals for the public editorial shell.
      .landing-main-copy (the hero promise) is deliberately NOT in this list: it
      is the first thing a visitor should see, so it must render visible
@@ -160,6 +162,7 @@
     if (state) state.textContent = right ? 'Preuve comprise' : 'À revoir';
     if (feedback) feedback.textContent = right ? 'Exact. Une observation expliquée devient une preuve de compréhension.' : 'À revoir. DDA t’indique ce qui manque, puis te permet de recommencer.';
   }));
+  });
 
   /* Public navigation: anchors stay on the landing, scroll smoothly and close
      the mobile menu. CTAs using data-view keep their existing academy handoff. */
@@ -267,6 +270,7 @@
   legalDialog?.addEventListener('click', event => { if (event.target === legalDialog) legalDialog.close(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && legalDialog?.open) legalDialog.close(); });
 
+  scheduleIdle(() => {
   const ctaElement = document.querySelector('.landing-mobile-cta');
   // Perf (2026-11 funnel audit): this scan (~550 nodes, 3 closest() walks
   // each) only matters once a mobile visitor has scrolled past 1300px — on
@@ -320,6 +324,7 @@
   // resize work remain coalesced through requestAnimationFrame.
   window.addEventListener('scrollend', requestCtaSync, { passive: true });
   syncCta();
+  });
 
   // Vidéo de présentation landing (CDCP-OS addendum, issue #240) : désormais
   // un fichier réel auto-hébergé rendu directement en HTML statique

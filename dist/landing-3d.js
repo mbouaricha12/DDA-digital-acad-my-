@@ -6,6 +6,11 @@
  * globe, chart bars, illuminated nodes and perspective depth around them.
  */
 (() => {
+  // The WebGL scene is decorative and below the primary hero copy. Deferring
+  // shader compilation until the browser is idle keeps it out of the LCP/TBT
+  // critical path while preserving the scene for visitors who can see it.
+  const scheduleIdle = window.requestIdleCallback || ((callback) => setTimeout(callback, 1));
+  scheduleIdle(() => {
   const scene = document.querySelector('#landing [data-3d-scene="dda-orbit"]');
   const canvas = scene?.querySelector('[data-landing-3d-canvas]');
   if (!scene || !canvas) return;
@@ -292,4 +297,5 @@
     scene.dataset.sceneState = 'fallback';
     scene.dataset.sceneMode = 'css';
   }
+  });
 })();
