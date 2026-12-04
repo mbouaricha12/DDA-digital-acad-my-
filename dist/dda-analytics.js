@@ -80,6 +80,15 @@
     premium_weekly_review_completed: 'premium_weekly_review_completed',
     progress_card_shared: 'progress_card_shared'
   };
+  // GTM owns the GA4 measurement ID and tags; this bundle only emits
+  // consent-gated custom events and never embeds a GA4 script or ID.
+  const GA4_EVENTS = {
+    landing_viewed: 'page_view',
+    signup_completed: 'sign_up',
+    premium_track_viewed: 'view_item',
+    premium_subscribe_cta_clicked: 'select_content',
+    premium_checkout_started: 'begin_checkout'
+  };
   const SAFE_PROP_KEYS = ['source', 'medium', 'campaign', 'content', 'referrer', 'broker', 'section', 'position', 'view', 'lesson'];
   const SAFE_PROP_VALUES = {
     broker: new Set(['Deriv', 'HFM', 'Weltrade', 'XM']),
@@ -103,6 +112,8 @@
   } catch {}
   let transport = 'debug';
   let initAttempted = false;
+  let analyticsConsent = false;
+  let posthogScript = null;
 
   function config() { return (typeof window !== 'undefined' && window.DDA_ANALYTICS_CONFIG) || {}; }
   function pushDebug(entry) {
@@ -150,8 +161,12 @@
         const script = document.createElement('script');
         script.src = `${host.replace(/\/$/, '')}/static/array.js`;
         script.async = true;
-        script.onload = () => resolve(true);
-        script.onerror = () => resolve(false);
+        posthogScript = script;
+        script.onload = () => {
+          if (!analyticsConsent) { script.remove(); posthogScript = null; resolve(false); return; }
+          resolve(true);
+        };
+        script.onerror = () => { posthogScript = null; initAttempted = false; resolve(false); };
         document.head.appendChild(script);
       } catch { resolve(false); }
     });
@@ -175,7 +190,7 @@
     } catch { return null; }
   }
   async function init() {
-    if (initAttempted) return;
+    if (!analyticsConsent || initAttempted) return;
     initAttempted = true;
     let { posthogKey, posthogHost } = config();
     if (!posthogKey) {
@@ -185,11 +200,12 @@
         posthogHost = remote.posthogHost || posthogHost;
       }
     }
+    if (!analyticsConsent) { initAttempted = false; return; }
     if (!posthogKey) return;
     try {
       const host = posthogHost || 'https://us.i.posthog.com';
       const loaded = await loadPosthogScript(host);
-      if (loaded && typeof window.posthog !== 'undefined' && typeof window.posthog.init === 'function') {
+      if (loaded && analyticsConsent && typeof window.posthog !== 'undefined' && typeof window.posthog.init === 'function') {
         window.posthog.init(posthogKey, { api_host: host, autocapture: false, capture_pageview: false, disable_session_recording: true });
         transport = 'posthog';
       }
@@ -203,6 +219,13 @@
     const distinctId = safeVisitorId(props && props.visitorId);
     entry.props = props_;
     entry.distinctId = distinctId;
+    // Keep the second gate even though dda-consent.js loads GTM only after
+    // consent: it protects against a cached container already on the page.
+    const ga4Name = GA4_EVENTS[name];
+    if (analyticsConsent && ga4Name && typeof window !== 'undefined') {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ event: ga4Name, dda_event_source: 'dda', ...props_ });
+    }
     try {
       if (transport === 'posthog' && typeof window.posthog !== 'undefined' && distinctId) {
         window.posthog.identify(distinctId);
@@ -212,6 +235,20 @@
     } catch {}
     pushDebug(entry);
   }
-  window.DDAAnalytics = Object.freeze({ init, send, getDebugQueue() { return debugQueue.slice(); }, getTransport() { return transport; } });
-  init();
+  function setConsent(allowed) {
+    analyticsConsent = allowed === true;
+    if (!analyticsConsent) {
+      transport = 'debug';
+      if (posthogScript && !window.posthog) { posthogScript.remove(); posthogScript = null; initAttempted = false; }
+      try { if (typeof window.posthog !== 'undefined' && typeof window.posthog.opt_out_capturing === 'function') window.posthog.opt_out_capturing(); } catch {}
+      return;
+    }
+    if (typeof window.posthog !== 'undefined' && typeof window.posthog.capture === 'function') {
+      try { if (typeof window.posthog.opt_in_capturing === 'function') window.posthog.opt_in_capturing(); } catch {}
+      transport = 'posthog';
+      return;
+    }
+    init();
+  }
+  window.DDAAnalytics = Object.freeze({ init, send, setConsent, getDebugQueue() { return debugQueue.slice(); }, getTransport() { return transport; } });
 })();

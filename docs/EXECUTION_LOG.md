@@ -106,3 +106,18 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Actions non effectuées :** aucun accès Supabase distant, aucune migration/commande SQL de modification, aucun changement RLS, secret, configuration, paiement, déploiement ou merge.
 - **Portée REL-004 :** cette passe corrige les statuts documentaires post-fusion. Elle ne prétend pas résoudre toutes les contradictions opérationnelles de la documentation BFF; celles-ci restent à vérifier séparément.
 
+## 2026-12-04 — Correction et validation locale de la PR #312 (consentement analytics)
+
+- **Périmètre :** branche `feat/dda-gtm-consent-20261128`, head de départ `e5803f58f0f3ca300d3f26a5a2aba069ea6e9aaf`; `origin/main` actualisé au SHA `ecdd34539784fe11c57e49c8316ec4a0e158e125`. Les changements de `main` ont été intégrés dans la branche dédiée; les conflits HTML ont été résolus en conservant les évolutions de `main` et les ajouts consentement de la PR.
+- **Causes des checks rouges sur le head précédent :** copies des pages confidentialité/cookies désynchronisées du registre partagé; le test PostHog installait un faux `window.posthog` avant l'interception du script; le test CTA reposait sur des temporisations fixes malgré un changement de visibilité asynchrone.
+- **Corrections :** synchronisation des contenus juridiques dans les pages, le registre et la modale; stub PostHog déplacé dans le script intercepté; assertions CTA attendant l'état `visible`; contrat public renforcé contre les formulations analytiques obsolètes.
+- **Validation locale :** syntaxe de `dist/*.js` PASS; 125 fichiers `tests/test_*.js` exécutés sous `set -e` PASS; registre des routes PASS; smoke test `tests/smoke_app_boot.js` PASS; régression Playwright `tests/run.js` : 141 passés, 0 échec. `git diff --check origin/main` est propre. Le `git diff --check` brut, comparé au head précédent, signale des espaces de fin dans des documents hérités de `main`; ces lignes hors périmètre ne sont pas modifiées.
+- **CI GitHub :** les échecs initiaux appartiennent aux runs `46560780562`, `46560780585` et `46560780586` du head précédent; ils ne sont pas considérés comme une validation du nouveau code. Les workflows devront être recalculés sur le nouveau head après publication.
+- **Actions non effectuées :** aucun merge dans `main`, aucun déploiement GitHub Pages/production, aucun changement de secret, de configuration GTM, de compte ou de propriété analytics.
+
+## 2026-12-04 — Résultats CI GitHub post-publication de la PR #312
+
+- **Head contrôlé :** `41df966ce5fe819d3ce27c1b152f45dc8a383575`, branche `feat/dda-gtm-consent-20261128`; PR #312 toujours ouverte vers `main`.
+- **Résultats :** 12 checks réussis, 2 ignorés, 0 échec, 0 en attente. DDA Product Gate, les deux exécutions E2E, CodeQL, couverture, vérification Pages et contrôles de registre ont réussi.
+- **Portée Pages :** le job de vérification et de création d’artefact de preview a réussi; le job `deploy` a été ignoré car l’événement est une pull request. Supabase Preview a également été ignoré. Il n’y a donc eu aucune publication du site.
+- **État final :** branche de PR mise à jour et contrôlée; aucun merge dans `main` ni déploiement production effectué.

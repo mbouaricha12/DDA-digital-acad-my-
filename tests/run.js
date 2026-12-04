@@ -81,7 +81,23 @@ async function test(name, fn) {
 }
 
 async function freshContext(browser, viewport) {
-  return browser.newContext(viewport ? { viewport } : undefined);
+  const context = await browser.newContext(viewport ? { viewport } : undefined);
+  // Simulate a returning visitor who has explicitly enabled analytics. This
+  // keeps the consent banner from covering mobile controls in product E2E
+  // tests while exercising the consent-aware analytics path. Live GTM is
+  // deliberately disabled by the test-only flag.
+  await context.addInitScript(() => {
+    window.__DDA_TEST_MODE__ = true;
+    try {
+      localStorage.setItem('dda-consent-v1', JSON.stringify({
+        version: 1,
+        analytics: true,
+        marketing: false,
+        updatedAt: new Date().toISOString()
+      }));
+    } catch (_) {}
+  });
+  return context;
 }
 
 async function waitForText(page, selector, { includes, expected, timeout = 10000 } = {}) {
@@ -1027,11 +1043,6 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     await context.addInitScript(() => {
       window.__posthogCalls = [];
       window.DDA_ANALYTICS_CONFIG = { posthogKey: 'playwright-test-key', posthogHost: 'https://analytics.test' };
-      window.posthog = {
-        init: (...args) => window.__posthogCalls.push({ method: 'init', args }),
-        identify: (...args) => window.__posthogCalls.push({ method: 'identify', args }),
-        capture: (...args) => window.__posthogCalls.push({ method: 'capture', args })
-      };
     });
     const page = await context.newPage();
     let analyticsLoadedWithUrl = '';
@@ -1040,7 +1051,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
       return route.fulfill({
         status: 200,
         contentType: 'application/javascript',
-        body: '/* PostHog is stubbed by this test. */'
+        body: 'window.posthog = { init: (...args) => window.__posthogCalls.push({ method: "init", args }), identify: (...args) => window.__posthogCalls.push({ method: "identify", args }), capture: (...args) => window.__posthogCalls.push({ method: "capture", args }) };'
       });
     });
     await page.goto(`${BASE}/?utm_source=ada%40example.com&utm_medium=email#landing`);
@@ -1936,7 +1947,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
 
     await page.evaluate(() => window.scrollTo({ top: 960, behavior: 'instant' }));
     await page.locator('body.landing-has-scrolled').waitFor();
-    await page.waitForTimeout(40);
+    await page.locator('.landing-mobile-cta').waitFor({ state: 'visible' });
     assert.equal(await page.locator('.landing-mobile-cta').isVisible(), true, 'sticky CTA should appear in a safe interval after the hero');
 
     await page.locator('[data-funnel-section="free"]').scrollIntoViewIfNeeded();
@@ -1948,7 +1959,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
 
     await page.evaluate(() => window.scrollTo({ top: 960, behavior: 'instant' }));
     await waitForPageState(page, () => window.scrollY === 960, { description: 'scroll settled back at 960 after the instant jump' });
-    await page.waitForTimeout(40);
+    await page.locator('.landing-mobile-cta').waitFor({ state: 'visible' });
     assert.equal(await page.locator('.landing-mobile-cta').isVisible(), true, 'CTA should be visible once a safe interval follows the hero');
     await page.locator('[data-funnel-section="free"]').scrollIntoViewIfNeeded();
     await page.waitForTimeout(80);
