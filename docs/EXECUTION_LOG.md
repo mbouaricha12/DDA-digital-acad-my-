@@ -121,3 +121,19 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Résultats :** 12 checks réussis, 2 ignorés, 0 échec, 0 en attente. DDA Product Gate, les deux exécutions E2E, CodeQL, couverture, vérification Pages et contrôles de registre ont réussi.
 - **Portée Pages :** le job de vérification et de création d’artefact de preview a réussi; le job `deploy` a été ignoré car l’événement est une pull request. Supabase Preview a également été ignoré. Il n’y a donc eu aucune publication du site.
 - **État final :** branche de PR mise à jour et contrôlée; aucun merge dans `main` ni déploiement production effectué.
+
+## 2026-12-04 — Réconciliation CTA de la PR #325 avec main
+
+- **État initial vérifié :** PR #325 ouverte sur `feat/quick-skills-discovery`, head `0d97f9d308cea91f41943c1379b18a9893b0756e`; elle était en conflit avec `main`. PR #312 est ensuite apparue fusionnée par le commit `828ebf23c9bba78a835c2d781ea904958380f632`, devenu la base actuelle.
+- **Intégration isolée :** worktree `dda-pr325-sync`; merge non destructif de `origin/main` dans une branche locale de résolution basée sur le head de #325; aucun autre worktree ou branche distante touché pendant l’édition.
+- **Résolution CTA :** conservation du scan `readableContent` paresseux, du seuil profond mobile `scrollY > 1300`, du chemin immédiat de retour à position sûre et du regroupement scroll/resize par `requestAnimationFrame`. L’écoute `scrollend` demande une synchronisation via le même rAF; aucun `setInterval` de 16 ms n’est conservé.
+- **Garde de non-régression :** le contrat `tests/test_landing_reference_finish_contract.js` vérifie le scan différé, le coalescing par rAF, la synchronisation scrollend et l’absence de polling 16 ms.
+- **Validation locale sur le code réconcilié :** syntaxe `dist/*.js` PASS; 125 fichiers `tests/test_*.js` PASS; contrôle de registre de routes PASS; smoke test PASS; Playwright `tests/run.js` : 141 passés, 0 échec; `git diff --check` PASS.
+- **Limites :** au moment de cette entrée, le commit/push de la branche distante #325 et les checks GitHub du nouveau head restent à effectuer. Aucun merge dans `main` ni déploiement n’a été effectué.
+
+## 2026-12-04 — Résultats post-push de la réconciliation #325
+
+- **Branche/head publié :** `feat/quick-skills-discovery`, commit `058706e0df1825da47064b5d37e7290e55094d7c`, contenant le merge de `main` `828ebf23c9bba78a835c2d781ea904958380f632` et la résolution CTA.
+- **Validation distante :** le Product Gate a réussi après relance; E2E, vérification Pages, couverture, CodeQL et audit RLS statique ont également réussi. Un doublon E2E a été annulé tandis qu’une exécution E2E a réussi. Preview Supabase et job de déploiement Pages ignorés conformément au contexte PR.
+- **État de la PR :** #325 reste ouverte et est `MERGEABLE` avec `main`; GitHub renvoie toutefois `mergeStateStatus=BLOCKED`. Aucune fusion ni publication n’a été effectuée.
+- **Avertissement non bloquant :** GitHub a signalé la dépréciation de Node.js 20 pour certaines actions, exécutées sous Node.js 24 sur runner. Ce point d’entretien CI est distinct du correctif CTA.

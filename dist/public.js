@@ -284,6 +284,7 @@
   let ctaFrame = 0;
   function syncCta() {
     const mobile = window.matchMedia?.('(max-width: 639px)').matches || window.innerWidth <= 639;
+    const scrolledPastHero = window.scrollY > 520;
     let covered = false;
     // Keep the first post-hero interval clear. The content-overlap fixture
     // still scrolls far beyond this boundary, so raising it avoids a stale
@@ -301,7 +302,7 @@
       }
     }
     document.body.classList.toggle('landing-cta-covering-content', covered);
-    document.body.classList.toggle('landing-has-scrolled', window.scrollY > 520);
+    document.body.classList.toggle('landing-has-scrolled', scrolledPastHero);
   }
   const requestCtaSync = () => {
     if (ctaFrame) return;
@@ -315,6 +316,9 @@
     else requestCtaSync();
   }, { passive: true });
   window.addEventListener('resize', requestCtaSync, { passive: true });
+  // Re-check once at the end of a smooth scroll where supported; scroll and
+  // resize work remain coalesced through requestAnimationFrame.
+  window.addEventListener('scrollend', requestCtaSync, { passive: true });
   syncCta();
 
   // Vidéo de présentation landing (CDCP-OS addendum, issue #240) : désormais
