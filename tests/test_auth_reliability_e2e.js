@@ -5,9 +5,9 @@
  * A previous pass (PR #217) declared signup/login "already compliant" from
  * reading code and running the request/response contract tests in
  * test_bff_implementation.js alone. That is not enough: this file boots the
- * REAL BFF HTTP server (bff/src/app.js's createBff — the exact module Vercel
- * runs in production) behind a real Node http.createServer, boots the REAL
- * static dist/ site behind another real http.createServer, and drives the
+ * REAL BFF (bff/src/app.js's createBff — the exact module Vercel runs in
+ * production) behind a real Node https.createServer, boots the REAL
+ * static dist/ site behind another real https.createServer, and drives the
  * REAL academy.html + app.js + bff-client.js through a real Chromium browser
  * with Playwright — exactly as a learner's browser would. No route() mocking
  * of fetch() for the auth flow: the browser makes real HTTP requests to the
@@ -22,7 +22,6 @@
  */
 
 const assert = require('node:assert/strict');
-const http = require('node:http');
 const https = require('node:https');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -42,11 +41,11 @@ const { MemoryMutationStore } = require('../bff/src/idempotency');
 
 const DIST = path.join(__dirname, '..', 'dist');
 const SITE_PORT = 8762;
-const SITE_BASE = `http://127.0.0.1:${SITE_PORT}`;
+const SITE_BASE = `https://127.0.0.1:${SITE_PORT}`;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
 
 function startSiteServer() {
-  const server = http.createServer((req, res) => {
+  const server = https.createServer(makeSelfSignedCert(), (req, res) => {
     let filePath = decodeURIComponent(req.url.split('?')[0].split('#')[0]);
     if (filePath === '/') filePath = '/index.html';
     const full = path.join(DIST, filePath);
@@ -291,6 +290,39 @@ async function waitForText(page, selector, { includes, timeout = 10000 } = {}) {
       const onboardingVisible = await page.evaluate(() => !document.getElementById('onboarding-form').hidden);
       const activeView = await page.evaluate(() => document.querySelector('.view.active')?.id);
       assert.ok(onboardingVisible || activeView === 'lesson', `expected the onboarding form or the lesson view, got active view "${activeView}", onboarding visible=${onboardingVisible}`);
+      await context.close();
+    });
+
+    await test('4b. first-login onboarding unlocks Free learning and navigation while Premium stays gated', async () => {
+      const context = await browser.newContext({ ignoreHTTPSErrors: true });
+      const page = await initPage(context, bffBase);
+      await login(page, { email: 'learner1@example.com', password: 'CorrectHorse123!' });
+      await page.waitForSelector('#onboarding-form:not([hidden])', { timeout: 10000 });
+      await page.selectOption('#level', { label: 'Débutant' });
+      await page.selectOption('#goal', { label: 'Comprendre les marchés' });
+      await page.selectOption('#time', { label: '10 minutes par jour' });
+      await page.locator('#onboarding-form button[type="submit"]').click();
+      await page.waitForSelector('#lesson.view.active', { timeout: 10000 });
+      assert.equal(await page.locator('#onboarding-form').isHidden(), true, 'onboarding should finish before the Free lesson opens');
+
+      await page.locator('.sidebar [data-view="dashboard"]').first().click();
+      await page.waitForSelector('#dashboard.view.active', { timeout: 5000 });
+      await page.locator('.sidebar [data-view="dashboard"][data-scroll-to="analysis-terminal"]').click();
+      await page.waitForFunction(() => document.querySelector('#analysis-terminal')?.getBoundingClientRect().height > 0, null, { timeout: 5000 });
+      await page.locator('.sidebar [data-view="journal"]').first().click();
+      await page.waitForSelector('#journal.view.active', { timeout: 5000 });
+      await page.locator('.sidebar [data-view="lab"]').first().click();
+      await page.waitForSelector('#lab.view.active', { timeout: 5000 });
+
+      await page.locator('.sidebar [data-view="resources"]').first().click();
+      await page.waitForSelector('#resources.view.active', { timeout: 5000 });
+      const premiumEntry = page.locator('#resources .premium-gate[data-permission="premium_track"]');
+      assert.equal(await premiumEntry.count(), 1, 'the resources view should expose its Premium gate');
+      await premiumEntry.click();
+      await page.waitForFunction(() => !document.getElementById('gate-layer')?.hidden, null, { timeout: 5000 });
+      assert.equal(await page.locator('#premium-lab').evaluate(el => el.classList.contains('active')), false, 'Free must not enter Premium content');
+      assert.equal(await page.locator('#gate-preview').isVisible(), true, 'the gate should offer the Premium information path');
+      assert.equal(await page.locator('#gate-continue-free').isVisible(), true, 'the learner should have an explicit way back to Free');
       await context.close();
     });
 

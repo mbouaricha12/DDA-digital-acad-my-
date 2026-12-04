@@ -43,3 +43,74 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **R-04 fermé** : le contenu réel de M1.1/M1.2/M1.3 était embarqué en clair dans `dist/m1-1/2/3-lesson.js`, lisible par quiconque sans authentification ni droit — exactement la faille déjà corrigée pour P2.2/LAB4/LABCAP (Lot 2). Même correctif appliqué : contenu déplacé vers `bff/src/m1-content.js`, servi uniquement par `GET /v1/m1/content/:lessonId` derrière un nouveau contrôle serveur `hasAdvancedModulesAccess()`; les fichiers `dist/m1-*-lesson.js` sont désormais de simples loaders qui récupèrent le contenu depuis le BFF authentifié. Garde anti-fuite ajoutée (`tests/test_m1_content_not_public.js`, 6 vérifications, y compris des requêtes HTTP réelles anonyme/sans-droit/avec-droit). Correctif additionnel découvert au passage : une entitlement attribuée manuellement (`dda_entitlements`) ne débloquait en réalité rien, faute d'adhésion Chariow active en parallèle — `hasActivePremium()`/`hasEntitlement()` honorent maintenant les deux sources indépendamment.
 - **Suite de tests** : suite Node complète + `tests/run.js` (Playwright) + `tests/smoke_app_boot.js` (mis à jour pour le nouveau pipeline M1 : fetch asynchrone injecté directement, sans dépendre d'un vrai BFF dans ce bac à sable) tous verts après le correctif.
 - **Non traité dans cette tranche** : l'architecture Paramètres (présentée, jamais codée, sur instruction explicite) et le mapping commercial définitif d'`advanced_modules` (Free vs offre payante), qui reste une décision produit distincte.
+
+
+## 2026-12-01 — Préparation d'intégration des PR #315, #319, #320 et #322
+
+- **Branche de préparation :** `integration/reliability-governance-20261201`, créée depuis `main` SHA `ff5d30b3d595e3525ff5028bbedadc0ab91c0ceb`.
+- **Périmètre :** composition isolée des contributions documentaires #315, #319, #322 et du correctif BFF/tests #320. Aucun changement sur `main`.
+- **Gouvernance :** décisions fondatrices conservées comme confirmées : Premium 15 000 FCFA/mois; Business reporté; Reliability P0. Les propositions commerciales historiques restent non confirmées.
+- **Charte et pilotage :** ajout proposés de `DDA_MASTER_CHARTER_2027.md`, `DDA_EXECUTION_BACKLOG_2026-12_2027-02.md`, `DDA_RELEASE_CHECKLIST.md` et mise à jour du `docs/DECISION_LOG.md` depuis #315.
+- **Reliability :** ajout de `docs/DDA_RELIABILITY_BASELINE_2026-12-01.md` depuis #319. Les constats REL-001 à REL-005 restent attachés à la baseline et à ses limites.
+- **Correctif REL-001 :** ajout des règles explicites `password-reset-exchange` et `password-reset-verify` ainsi que des assertions de contrat dans #320. La politique fail-open/fail-closed n'est pas modifiée.
+- **Routage et risques :** réconciliation de `DDA_AGENT_ROUTING.md` et ajout de la note de statut dans `docs/RISK_REGISTER.md` depuis #322.
+- **Journal append-only :** les entrées historiques de `main` sont conservées; les contributions de préparation sont consignées ici sans remplacer les anciens passages.
+- **Validation :** les checks CI consultés sur les têtes des quatre PR étaient terminés sans échec; Supabase Preview était ignoré, et le job deploy de #320 était ignoré comme attendu. Ces résultats ne prouvent ni staging ni production.
+- **Actions non effectuées :** aucun merge de PR, aucun changement de `main`, aucun déploiement, paiement réel, migration distante, changement de secret ou permission.
+- **Prochaine étape :** contrôler le diff composé, vérifier les références croisées et la cohérence des journaux, puis exécuter les checks de la branche d’intégration. Toute fusion reste soumise à l’approbation finale du fondateur.
+
+## 2026-12-01 — Actualisation de la PR #323 après fusion de REL-003
+
+- **Base vérifiée :** `origin/main` SHA `d9ab5356287107e8077588782cc6f6a45e48347c`, correspondant à la fusion de la PR #324.
+- **Branche actualisée :** `integration/reliability-governance-20261201`; merge non destructif de `origin/main`, sans conflit et sans réécriture des historiques des PR sources.
+- **REL-003 :** `/healthz` reste un liveness check minimal; `/readyz`, le timeout borné avec annulation lorsque supportée et la sonde sessions légère sont désormais cohérents avec le code présent dans `main`.
+- **Périmètre préservé :** charte, backlog, décisions fondatrices, routage, baseline, registre des risques et correctif REL-001 restent présents; aucun paiement, secret, déploiement, migration distante ou configuration de production n’a été modifié.
+- **Validation :** les tests de la branche actualisée restent à exécuter dans une passe indépendante; aucun ancien résultat n’est réutilisé comme preuve.
+
+## 2026-12-01 — Validation indépendante de la PR #323 actualisée
+
+- **Base de validation :** branche `integration/reliability-governance-20261201` après merge de `origin/main` au SHA `d9ab5356287107e8077588782cc6f6a45e48347c`; commit local de validation avant livraison : `36e4d31397b308069cd9b634677e15129f9e9f8a`.
+- **Tests ciblés :** rate limiting, BFF readiness et BFF implementation — PASS.
+- **Smoke Academy :** 24 contrôles — PASS.
+- **Contrats Node :** 124 fichiers `tests/test_*.js` — PASS, 0 échec.
+- **Régression navigateur :** `node tests/run.js` — 141 passés, 0 échec.
+- **Product Gate local équivalent :** syntaxe, contrats Node, smoke jsdom, régression Playwright et `git diff --check` — PASS.
+- **CodeQL :** contrôle GitHub attendu après le push de cette mise à jour; aucune conclusion n’est tirée avant le résultat du workflow.
+
+## 2026-12-01 — Finalisation documentaire de la PR #323
+
+- **Base `main` :** `d9ab5356287107e8077588782cc6f6a45e48347c`.
+- **Head final :** `e4fbe854c32cc582691339bd5d1272830ae54b9c`.
+- **Tests locaux :** 124 groupes Node, 24 contrôles Smoke Academy et 141 tests Playwright — zéro échec.
+- **Workflows GitHub :** les cinq workflows déclenchés sur le head final sont terminés avec succès.
+- **État PR :** la PR #323 est ouverte, en brouillon et non fusionnée.
+
+## 2026-12-01 — REL-005 — Vérification distante Supabase en lecture seule
+
+- **Base auditée :** branche `audit/supabase-remote-state-20261201`, `origin/main` au SHA `4c0dbab6a503c5cc0d017f9832e54a48a318ce1d`.
+- **Migrations versionnées :** 13 fichiers présents, exactement `0001` à `0013`.
+- **État Supabase :** NON VÉRIFIABLE dans cette session; aucun CLI Supabase, token, URL de projet ou `DATABASE_URL` autorisé n'était disponible. Aucune requête distante n'a été exécutée.
+- **RLS :** politiques et privilèges sensibles inventoriés dans les migrations Git; leur présence effective sur Supabase reste NON VÉRIFIABLE.
+- **Sécurité d'exécution :** aucune commande `supabase db push`, `supabase migration up`, SQL de modification, migration corrective, changement de politique, secret, configuration ou déploiement n'a été effectué.
+- **Action requise :** obtenir un accès de lecture autorisé à l'historique des migrations et aux catalogues RLS, puis rattacher les observations à un SHA sans appliquer de migration.
+
+## 2026-12-01 — REL-004 — Réconciliation documentaire post-fusion
+
+- **PR #323 :** métadonnées GitHub vérifiées; PR fusionnée dans `main` le 1er décembre 2026 à 02:44:27 UTC.
+- **SHA de merge / base de la PR #326 :** `4c0dbab6a503c5cc0d017f9832e54a48a318ce1d`.
+- **REL-001 :** le correctif de règles `password-reset-exchange` et `password-reset-verify`, ainsi que les assertions de contrat associées, sont intégrés dans `main` par la PR #323. Les mentions antérieures « PR #323 ouverte/non fusionnée » et « correctif encore proposé » sont conservées comme historique; cette entrée les supersède pour le statut post-fusion.
+- **Limites :** présence dans `main` confirmée; aucun statut de déploiement ou de validation runtime production n'est affirmé ici. Les checks de la tête de PR ne sont pas assimilés à une preuve de production.
+- **REL-002 :** comportement fail-open inchangé; arbitrage distinct requis.
+- **REL-005 :** 13 migrations versionnées confirmées; état distant Supabase et présence effective des politiques RLS toujours NON VÉRIFIABLES faute d'accès de lecture autorisé.
+- **PR #326 :** la réconciliation est ajoutée sur la branche `audit/supabase-remote-state-20261201`; la PR reste ouverte, en brouillon et non fusionnée à cette vérification.
+- **Actions non effectuées :** aucun accès Supabase distant, aucune migration/commande SQL de modification, aucun changement RLS, secret, configuration, paiement, déploiement ou merge.
+- **Portée REL-004 :** cette passe corrige les statuts documentaires post-fusion. Elle ne prétend pas résoudre toutes les contradictions opérationnelles de la documentation BFF; celles-ci restent à vérifier séparément.
+
+## 2026-12-04 — Correction et validation locale de la PR #312 (consentement analytics)
+
+- **Périmètre :** branche `feat/dda-gtm-consent-20261128`, head de départ `e5803f58f0f3ca300d3f26a5a2aba069ea6e9aaf`; `origin/main` actualisé au SHA `ecdd34539784fe11c57e49c8316ec4a0e158e125`. Les changements de `main` ont été intégrés dans la branche dédiée; les conflits HTML ont été résolus en conservant les évolutions de `main` et les ajouts consentement de la PR.
+- **Causes des checks rouges sur le head précédent :** copies des pages confidentialité/cookies désynchronisées du registre partagé; le test PostHog installait un faux `window.posthog` avant l'interception du script; le test CTA reposait sur des temporisations fixes malgré un changement de visibilité asynchrone.
+- **Corrections :** synchronisation des contenus juridiques dans les pages, le registre et la modale; stub PostHog déplacé dans le script intercepté; assertions CTA attendant l'état `visible`; contrat public renforcé contre les formulations analytiques obsolètes.
+- **Validation locale :** syntaxe de `dist/*.js` PASS; 125 fichiers `tests/test_*.js` exécutés sous `set -e` PASS; registre des routes PASS; smoke test `tests/smoke_app_boot.js` PASS; régression Playwright `tests/run.js` : 141 passés, 0 échec. `git diff --check origin/main` est propre. Le `git diff --check` brut, comparé au head précédent, signale des espaces de fin dans des documents hérités de `main`; ces lignes hors périmètre ne sont pas modifiées.
+- **CI GitHub :** les échecs initiaux appartiennent aux runs `46560780562`, `46560780585` et `46560780586` du head précédent; ils ne sont pas considérés comme une validation du nouveau code. Les workflows devront être recalculés sur le nouveau head après publication.
+- **Actions non effectuées :** aucun merge dans `main`, aucun déploiement GitHub Pages/production, aucun changement de secret, de configuration GTM, de compte ou de propriété analytics.

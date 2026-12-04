@@ -85,7 +85,7 @@ Le curriculum réel est déclaré dans `dist/dda-core.js` :
 | Module | Contenu actuel | Statut |
 |---|---|---|
 | M0 | Fondations des marchés | 3 leçons authored : M0.1, M0.2, M0.3 |
-| M1 | Comprendre les marchés financiers | 3 leçons authored : M1.1, M1.2, M1.3, gated par `advanced_modules` |
+| M1 | Comprendre les marchés financiers | 3 leçons authored : M1.1, M1.2, M1.3, Free authentifié et séquentiel; `advanced_modules` est historique/compatibilité |
 | M2 | Risque et discipline | Module déclaré, aucune leçon authored |
 | M3–M9 | Titres à venir | Aucun contenu authored |
 

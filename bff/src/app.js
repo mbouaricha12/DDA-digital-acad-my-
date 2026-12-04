@@ -462,12 +462,12 @@ function createBff({ config = configFromEnv(), auth, sessions, entitlements = nu
     return hasEntitlement(snapshot, now, 'premium_track');
   }
 
-  // M1.1-M1.3 are reserved for the advanced_modules entitlement (CDCP-OS
-  // §4.2, arbitrage D1 Option B) — never DDA Free. See
-  // bff/src/m1-content.js's header comment and docs/RISK_REGISTER.md R-04
-  // for why this check exists and what it closes.
-  function hasAdvancedModulesAccess(snapshot, now) {
-    return hasEntitlement(snapshot, now, 'advanced_modules');
+  // M1.1-M1.3 are Free authenticated lessons. Authentication remains a
+  // server-side boundary because their authored content is never shipped in
+  // public bundles. `advanced_modules` is retained only as a historical/
+  // compatibility entitlement and is not consulted by the M1 runtime.
+  function hasAuthenticatedM1Access() {
+    return true;
   }
 
   async function createSession(userId, provider, req) {
@@ -1047,17 +1047,14 @@ function createBff({ config = configFromEnv(), auth, sessions, entitlements = nu
           throw error;
         }
       }
-      // Real M1 lesson content (docs/RISK_REGISTER.md R-04): the only place
-      // M1.1/M1.2/M1.3's text, exercises and quiz answers live now — see
-      // bff/src/m1-content.js's header comment for why this route exists.
-      // Mirrors /v1/premium/preview and /v1/premium/content/:lessonId
-      // exactly, but gated on hasAdvancedModulesAccess() instead — M1 has no
-      // free-preview lesson (unlike P2.1), so every M1.* id requires it.
+      // Real M1 lesson content: the only place M1.1/M1.2/M1.3's text,
+      // exercises and quiz answers live now. The route is authenticated, but
+      // deliberately does not require a commercial entitlement: M1 is Free
+      // authentifié and `advanced_modules` is compatibility-only.
       if (method === 'GET' && path === '/v1/m1/preview') {
         const current = await withUser(req, res, requestId); if (!current) return;
-        const snapshot = await currentEntitlements(current.user.user_id);
-        if (!hasAdvancedModulesAccess(snapshot, clock())) return sendError(res, 403, 'advanced_modules_required', 'An active advanced_modules entitlement is required.', requestId);
-        return json(res, 200, { resource: 'm1_preview', entitlement: 'advanced_modules', server_authorized: true });
+        if (!hasAuthenticatedM1Access()) return sendError(res, 403, 'm1_authentication_required', 'An authenticated DDA account is required.', requestId);
+        return json(res, 200, { resource: 'm1_preview', access: 'authenticated_free', server_authorized: true });
       }
       if (method === 'GET' && path.startsWith('/v1/m1/content/')) {
         const lessonId = path.slice('/v1/m1/content/'.length);
@@ -1065,8 +1062,7 @@ function createBff({ config = configFromEnv(), auth, sessions, entitlements = nu
           return sendError(res, 404, 'not_found', 'Unknown lesson id.', requestId);
         }
         const current = await withUser(req, res, requestId); if (!current) return;
-        const snapshot = await currentEntitlements(current.user.user_id);
-        if (!hasAdvancedModulesAccess(snapshot, clock())) return sendError(res, 403, 'advanced_modules_required', 'An active advanced_modules entitlement is required.', requestId);
+        if (!hasAuthenticatedM1Access()) return sendError(res, 403, 'm1_authentication_required', 'An authenticated DDA account is required.', requestId);
         return json(res, 200, { lesson: M1_CONTENT[lessonId] });
       }
       if (method === 'POST' && path === '/v1/ai/ask') {

@@ -163,13 +163,10 @@ async function completeLesson({ viewId, markId, exerciseName, quizName, resultId
     exerciseName: 'm3-challenge', quizName: 'm3-quiz', resultId: 'result-card-m3'
   });
 
-  await test('Premium entitlement gate (D1 Option B): Free user attempting M1.1 opens the Premium preview gate', () => {
+  await test('M1.1 is Free after M0.3 and opens without a Premium gate', () => {
     click(document.querySelector('#result-card-m3 [data-view="lesson-m11"]'));
-    assert.equal(document.getElementById('gate-layer').hidden, false, 'gate modal opens for unentitled M1 lesson');
-    assert.ok(document.getElementById('gate-title').textContent.includes('Premium'), 'gate mentions Premium tier');
-    click(document.getElementById('gate-unlock'));
-    assert.equal(document.getElementById('gate-layer').hidden, true, 'gate closes on unlock');
-    assert.equal(activeViewId(), 'lesson-m11', 'learner smoothly lands on M1.1 after unlock');
+    assert.equal(document.getElementById('gate-layer').hidden, true, 'Free M1.1 does not open the Premium gate');
+    assert.equal(activeViewId(), 'lesson-m11', 'eligible Free learner opens M1.1 after completing M0.3');
   });
 
   await completeLesson({
