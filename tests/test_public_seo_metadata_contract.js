@@ -66,7 +66,8 @@ for (const id of ['M1.1', 'M1.2', 'M1.3']) {
 }
 const landing = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 const landingDescription = landing.match(/<meta name="description" content="([^"]+)"/)?.[1];
-assert.ok(landingDescription?.includes('DDA Free ouvre trois fondations M0'));
+const officialLandingDescription = 'Darius Digital Academy est une plateforme de formation numérique dédiée à l’apprentissage pratique de la finance, de l’investissement et de la compréhension des marchés en Afrique francophone.';
+assert.equal(landingDescription, officialLandingDescription);
 assert.ok(!descriptions.has(landingDescription), 'homepage description must be unique against other public pages');
 assert.equal(landing.match(/<meta property="og:description" content="([^"]+)"/)?.[1], landingDescription);
 assert.equal(landing.match(/<meta name="twitter:description" content="([^"]+)"/)?.[1], landingDescription);
