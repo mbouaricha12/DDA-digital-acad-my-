@@ -12,12 +12,12 @@ const plan = fs.readFileSync(path.join(root, 'docs', 'DDA_TRANCHE0_NETTOYAGE_CON
 
 assert.match(html, /id="trust-orientation-title"/);
 assert.match(html, /<strong>Free<\/strong>[\s\S]*progression locale/);
-// Commercial positioning correction (2026-11-14): "Démonstration locale" was
-// retired from this public step indicator — Premium is a real, priced offer
-// now, not a demo. The honest payment-readiness note still appears here.
-assert.match(html, /<strong>Premium<\/strong>[\s\S]*Paiement en cours d’activation/);
+// UX V1 consolidation: the price remains indicative until production is
+// validated; the public step indicator must not announce a payment provider.
+assert.match(html, /<strong>Premium<\/strong>[\s\S]*15 000 FCFA\/mois · tarif indicatif/);
+assert.doesNotMatch(html, /Paiement sécurisé via Chariow/);
 assert.match(html, /<strong>Access<\/strong>[\s\S]*à préparer/);
-assert.match(app, /Premium · démonstration locale/);
+assert.match(app, /Aperçu Premium local ouvert/);
 assert.match(app, /aucun droit serveur/);
 assert.match(app, /aucun abonnement actif/);
 assert.match(css, /\.trust-orientation-panel/);

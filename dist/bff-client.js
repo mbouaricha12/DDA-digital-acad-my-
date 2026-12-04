@@ -182,6 +182,30 @@
     return { enabled: true, status: 200, lesson: result.body?.lesson || null };
   }
 
+  // Server-side advanced_modules entitlement check (docs/RISK_REGISTER.md
+  // R-04 fix) — mirrors hasServerPremiumEntitlement() exactly: a plain
+  // boolean, never throws on the expected "not entitled" case, and a
+  // network/5xx failure or a disabled BFF fails closed to false.
+  async function hasServerAdvancedModulesAccess() {
+    try {
+      const result = await request('/v1/m1/preview');
+      if (!result.enabled || result.response.status === 401) return false;
+      return result.response.ok && result.body?.server_authorized === true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Real M1 lesson content (docs/RISK_REGISTER.md R-04 fix — see
+  // bff/src/m1-content.js). Mirrors fetchPremiumContent()'s shape exactly.
+  async function fetchM1Content(lessonId) {
+    const result = await request(`/v1/m1/content/${encodeURIComponent(lessonId)}`);
+    if (!result.enabled) return { enabled: false };
+    if ([401, 403, 404].includes(result.response.status)) return { enabled: true, status: result.response.status, lesson: null };
+    if (!result.response.ok) throw resultError(result, 'm1_content_failed');
+    return { enabled: true, status: 200, lesson: result.body?.lesson || null };
+  }
+
   async function askAI(message, history) {
     const result = await request('/v1/ai/ask', { method: 'POST', body: { message, history } });
     if (!result.enabled || result.response.status === 401) return { available: false };
@@ -328,12 +352,104 @@
     return mutateAdminRole(`/v1/admin/roles/${encodeURIComponent(userId)}`, { method: 'DELETE' });
   }
 
+  // Admin-granted entitlements (bff/src/app.js /v1/admin/entitlements*,
+  // owner-only mutation, additive to the real Chariow-membership
+  // entitlements — see bff/src/entitlements-store.js). Reads use
+  // adminRequest's {enabled, status, data} shape; grant/suspend/reactivate
+  // reuse mutateAdminRole's {enabled, status, data} shape for the same
+  // reason role mutation does: the UI needs to show *why* a grant failed
+  // (not an owner, invalid entitlement, missing reason), not just that it did.
+  async function getAdminEntitlements(userId) {
+    return adminRequest(`/v1/admin/entitlements/${encodeURIComponent(userId)}`);
+  }
+
+  async function grantAdminEntitlement({ userId, entitlementKey, reason, expiresAt }) {
+    const body = { user_id: userId, entitlement_key: entitlementKey, reason };
+    if (expiresAt) body.expires_at = expiresAt;
+    return mutateAdminRole('/v1/admin/entitlements', { method: 'POST', body });
+  }
+
+  async function setAdminEntitlementStatus(userId, entitlementKey, status) {
+    return mutateAdminRole(`/v1/admin/entitlements/${encodeURIComponent(userId)}/${encodeURIComponent(entitlementKey)}`, { method: 'PATCH', body: { status } });
+  }
+
+  // Member/Premium resource library (final pre-launch audit follow-up,
+  // 2026-11) — bff/src/app.js's GET /v1/resources (metadata) and
+  // GET /v1/resources/:id/download (the file). The download is fetched as
+  // a blob rather than a plain <a href>, since the BFF lives on a
+  // different origin and the response body is never JSON here.
+  async function listResources() {
+    const result = await request('/v1/resources');
+    if (!result.enabled) return { enabled: false };
+    if (!result.response.ok) return { enabled: true, status: result.response.status, items: [] };
+    return { enabled: true, status: 200, items: result.body?.items || [] };
+  }
+
+  async function downloadResource(id) {
+    if (!enabled()) return { ok: false, status: 0 };
+    const response = await fetch(`${configuredBase}/v1/resources/${encodeURIComponent(id)}/download`, { credentials: 'include', headers: { Accept: '*/*' } });
+    if (!response.ok) return { ok: false, status: response.status };
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const filename = /filename="([^"]+)"/.exec(disposition)?.[1] || 'ressource';
+    return { ok: true, blob: await response.blob(), filename };
+  }
+
+  // Admin catalogue management — owner-only mutations, never decided here
+  // (bff/src/app.js withAdmin + the `role !== 'owner'` checks on each
+  // mutation route). Same {enabled, status, data} shape as the entitlements
+  // admin calls above, for the same reason: the UI needs to show *why* a
+  // create/update/delete failed, not just that it did.
+  async function getAdminResources() {
+    return adminRequest('/v1/admin/resources');
+  }
+
+  async function createAdminResource(data) {
+    return mutateAdminRole('/v1/admin/resources', { method: 'POST', body: data });
+  }
+
+  async function updateAdminResource(id, patch) {
+    return mutateAdminRole(`/v1/admin/resources/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch });
+  }
+
+  async function deleteAdminResource(id) {
+    return mutateAdminRole(`/v1/admin/resources/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  // File upload/replace ("administration autonome" follow-up, 2026-11):
+  // the File object from <input type="file"> is sent as the raw request
+  // body (fetch() supports a File/Blob body directly -- no multipart
+  // encoding needed), bypassing request()'s JSON handling entirely since
+  // a File is not a plain object it should try to stringify. Mirrors
+  // mutateAdminRole's {enabled, status, data} shape so the UI can show
+  // exactly why an upload failed (wrong type, too large, not an owner).
+  async function uploadAdminResourceFile(id, file) {
+    if (!enabled()) return { enabled: false };
+    await issueCsrf();
+    const csrf = readCookie('__Host-dda_csrf');
+    const response = await fetch(`${configuredBase}/v1/admin/resources/${encodeURIComponent(id)}/file`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': file.type || 'application/octet-stream',
+        'X-Resource-File-Name': encodeURIComponent(file.name || 'ressource'),
+        ...(csrf ? { 'X-CSRF-Token': csrf } : {})
+      },
+      body: file
+    });
+    let data = null;
+    try { data = await response.json(); } catch { data = null; }
+    return { enabled: true, status: response.status, data };
+  }
+
   window.DDABFF = Object.freeze({
     enabled, register, verifyEmail, exchangeSignupCode, verifyRecoveryToken, exchangeRecoveryCode, login, requestPasswordReset, confirmPasswordReset, getMe, getBrvmPublications, getMarketQuotes, updateMe, logout, issueCsrf,
     oauthGoogleStartUrl, exchangeOAuthCode,
-    getProgress, saveLessonProgress, saveOnboardingProgress, hasServerPremiumEntitlement, fetchPremiumContent, askAI, startPremiumCheckout,
+    getProgress, saveLessonProgress, saveOnboardingProgress, hasServerPremiumEntitlement, fetchPremiumContent, hasServerAdvancedModulesAccess, fetchM1Content, askAI, startPremiumCheckout,
     getCommunityPosts, createCommunityPost,
     getAdminOverview, getAdminUsers, getAdminMemberships, getAdminProgress, assignAdminRole, revokeAdminRole,
+    getAdminEntitlements, grantAdminEntitlement, setAdminEntitlementStatus,
+    listResources, downloadResource, getAdminResources, createAdminResource, updateAdminResource, deleteAdminResource, uploadAdminResourceFile,
     get baseUrl() { return configuredBase; }
   });
 })();

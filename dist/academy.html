@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; font-src 'self'; connect-src 'self' https:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="theme-color" content="#081426">
   <title>DDA Academy — Apprendre, pratiquer, prouver</title>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "@id": "https://dariusdigitalacademy.com/academy.html#webpage", "url": "https://dariusdigitalacademy.com/academy.html", "name": "DDA Academy — Apprendre, pratiquer, prouver", "description": "Darius Digital Academy transforme l'apprentissage des marchés financiers en un vrai parcours : comprendre, pratiquer, prouver ta progression — pas une liste de vidéos à consommer.", "inLanguage": "fr-FR", "isPartOf": {"@id": "https://dariusdigitalacademy.com/#website"}}</script>
@@ -70,6 +70,16 @@
       if (oauthProvider) window.DDA_OAUTH_PROVIDER = oauthProvider;
       var oauthError = params.get('error') || hashParams.get('error');
       if (oauthError) window.DDA_OAUTH_ERROR = oauthError;
+      // Chariow checkout return (Revenue & Activation, 2026-11): our own
+      // `checkout=return` marker, baked into CHARIOW_CHECKOUT_REDIRECT_URL
+      // server-side — never something Chariow itself is trusted to set —
+      // so a learner coming back from a real payment lands on #membership
+      // and app.js knows to show a "verifying your payment" state and
+      // re-poll the server entitlement, instead of silently showing the
+      // stale pre-payment status. Stashed the same way as the OAuth/
+      // recovery markers above, for the same reason: history.replaceState
+      // below wipes the query string before app.js ever runs.
+      if (params.get('checkout') === 'return') window.DDA_CHECKOUT_RETURN = true;
       var knownRoutes = new Set(['landing', 'access', 'dashboard', 'path', 'lesson', 'lesson-m02', 'lesson-m03', 'lesson-m11', 'lesson-m12', 'lesson-m13', 'lesson-mbrvm1', 'lesson-p21', 'lesson-p22', 'premium-track', 'premium-lab', 'premium-assessment', 'progress', 'journal', 'resources', 'membership', 'markets', 'brokers', 'support', 'community', 'practice', 'intelligence', 'profile', 'lab', 'lesson-lab1', 'lesson-lab2', 'lesson-lab3', 'lesson-lab4', 'lesson-lab-capstone', 'forex', 'stocks', 'indices', 'crypto', 'produits-digitaux']);
       var route = location.hash.slice(1);
       document.documentElement.setAttribute('data-boot-view', knownRoutes.has(route) ? route : 'dashboard');
@@ -79,6 +89,7 @@
   </script>
   <link rel="stylesheet" href="styles.min.css">
   <link rel="stylesheet" href="alpha-polish.min.css">
+  <link rel="stylesheet" href="dda-consent.css">
 </head>
 <body class="academy-document">
   <a class="skip-link" href="#main-content">Aller au contenu</a>
@@ -168,7 +179,7 @@
         <div class="sidebar-premium-card">
           <svg class="icon sidebar-premium-icon" aria-hidden="true"><use href="#icon-crown"/></svg>
           <strong>DDA Premium</strong>
-          <p>Débloque les leçons Premium (Risque &amp; Discipline), le Lab IA avancé — livrable et projet final — et la revue hebdomadaire guidée.</p>
+          <p>Débloque les leçons Premium (Risque &amp; Discipline), le Lab IA avancé — livrable et projet final — et un outil d’auto-revue personnel en aperçu local.</p>
           <button type="button" class="secondary-action" data-view="membership">Découvrir Premium <span>→</span></button>
         </div>
       </div>
@@ -215,7 +226,7 @@
       <div class="sidebar-premium-card">
         <svg class="icon sidebar-premium-icon" aria-hidden="true"><use href="#icon-crown"/></svg>
         <strong>DDA Premium</strong>
-        <p>Débloque les leçons Premium (Risque &amp; Discipline), le Lab IA avancé — livrable et projet final — et la revue hebdomadaire guidée.</p>
+        <p>Débloque les leçons Premium (Risque &amp; Discipline), le Lab IA avancé — livrable et projet final — et un outil d’auto-revue personnel en aperçu local.</p>
         <button type="button" class="secondary-action" data-view="membership">Découvrir Premium <span>→</span></button>
       </div>
       <a class="nav-item academy-public-exit" href="index.html">← Retour au site public</a>
@@ -297,7 +308,7 @@
               <div class="auth-divider"><span>ou</span></div>
             </div>
             <form id="signup-form" data-js-submit method="dialog">
-              <p class="eyebrow" id="access-step-label">Étape 1 sur 2 · commencer</p><h2 id="access-form-title">Commence ton parcours Free</h2>
+              <p class="eyebrow" id="access-step-label">Étape 1 sur 2 · commencer</p><h2 id="access-form-title">Commence ton parcours <em>Free</em></h2>
               <p class="access-form-note" id="access-form-note">Pas de carte bancaire ni de courtier : deux minutes pour préparer ta première leçon. Cette version conserve ta progression sur cet appareil.</p>
               <label>Prénom<input id="first-name" name="firstName" autocomplete="given-name" required placeholder="Ex. Awa"></label>
               <label>Adresse e-mail<input id="email" name="email" type="email" autocomplete="email" required placeholder="vous@exemple.com"><small class="field-help" id="access-email-help">Sans compte serveur, cette adresse reste sur cet appareil et n’est pas transmise.</small></label>
@@ -911,7 +922,7 @@
           <div class="weekly-review-locked" id="weekly-review-locked" hidden>
             <p class="eyebrow gold">DDA Premium</p>
             <h2>Relire ton processus, sans score inventé.</h2>
-            <p>La revue hebdomadaire rassemble uniquement les observations réellement écrites dans ton Journal. Cette version locale est disponible dans la démonstration Premium.</p>
+            <p>L’auto-revue personnelle rassemble les observations réellement écrites dans ton Journal sur une fenêtre locale de 7 jours. Elle n’inclut ni revue humaine ni accompagnement externe.</p>
             <button class="secondary-action" id="weekly-review-preview" type="button">Voir l’aperçu Premium <span>→</span></button>
           </div>
           <div id="weekly-review-content" hidden>
@@ -1013,7 +1024,7 @@
               <div class="library-entry-body">
                 <span class="resource-type">Guide · DDA Free</span>
                 <h2>Checklist avant une décision</h2>
-                <p>Six vérifications simples pour éviter la précipitation et protéger ton processus.</p>
+                <p>Une fiche en 8 vérifications pour clarifier le contexte, le scénario, l'invalidation, le risque, l'état émotionnel et la décision finale.</p>
                 <ul class="resource-meta" aria-label="Métadonnées de la checklist"><li>5 min</li><li>Débutant</li><li>Avant une pratique</li></ul>
                 <button class="secondary-action dark-action resource-open" data-resource="checklist">Consulter le guide</button>
               </div>
@@ -1023,7 +1034,7 @@
               <div class="library-entry-body">
                 <span class="resource-type">Glossaire · DDA Free</span>
                 <h2>Les mots essentiels du marché</h2>
-                <p>Acheteur, vendeur, actif, liquidité et risque expliqués sans jargon.</p>
+                <p>12 repères classés par catégories, avec exemples de contexte, points essentiels et erreurs fréquentes.</p>
                 <ul class="resource-meta" aria-label="Métadonnées du glossaire"><li>8 min</li><li>Fondations</li><li>À garder ouvert</li></ul>
                 <button class="secondary-action dark-action resource-open" data-resource="glossary">Ouvrir le glossaire</button>
               </div>
@@ -1039,8 +1050,8 @@
               <div class="library-entry-body">
                 <span class="resource-type">PDF · DDA Free</span>
                 <h2>Checklist avant une décision</h2>
-                <p>La même checklist en 6 points que la ressource en ligne, en PDF imprimable.</p>
-                <ul class="resource-meta" aria-label="Métadonnées du PDF"><li>PDF · 1 page</li><li>Débutant</li></ul>
+                <p>Une version imprimable en 8 vérifications, avec décision finale et espace de notes.</p>
+                <ul class="resource-meta" aria-label="Métadonnées du PDF"><li>PDF · 2 pages</li><li>Débutant</li></ul>
                 <a class="secondary-action dark-action" href="resources/downloads/checklist-avant-decision.pdf" download>Télécharger le PDF</a>
               </div>
             </li>
@@ -1049,8 +1060,8 @@
               <div class="library-entry-body">
                 <span class="resource-type">PDF · DDA Free</span>
                 <h2>Glossaire des mots essentiels du marché</h2>
-                <p>Le même glossaire que la ressource en ligne, en PDF à garder sous la main.</p>
-                <ul class="resource-meta" aria-label="Métadonnées du PDF"><li>PDF · 1 page</li><li>Fondations</li></ul>
+                <p>Un guide de référence classé par catégories, avec exemples, points essentiels et erreurs fréquentes.</p>
+                <ul class="resource-meta" aria-label="Métadonnées du PDF"><li>PDF · 4 pages</li><li>Fondations</li></ul>
                 <a class="secondary-action dark-action" href="resources/downloads/glossaire-marches.pdf" download>Télécharger le PDF</a>
               </div>
             </li>
@@ -1059,8 +1070,8 @@
               <div class="library-entry-body">
                 <span class="resource-type">Excel · Modifiable</span>
                 <h2>Journal de trading (modèle)</h2>
-                <p>Les mêmes champs que ton Journal DDA en ligne (avant/pendant/après), prêts à remplir dans un tableur — jamais de colonne de gain ou de perte chiffrée.</p>
-                <ul class="resource-meta" aria-label="Métadonnées du modèle Excel"><li>XLSX</li><li>1 ligne d’exemple</li></ul>
+                <p>Un classeur structuré avec instructions, filtres, listes utiles, 20 lignes prêtes à remplir et une feuille de relecture comportementale — sans colonne de gain ou de perte chiffrée.</p>
+                <ul class="resource-meta" aria-label="Métadonnées du modèle Excel"><li>XLSX · 3 feuilles</li><li>20 lignes prêtes à remplir</li></ul>
                 <a class="secondary-action dark-action" href="resources/downloads/journal-de-trading-template.xlsx" download>Télécharger le modèle</a>
               </div>
             </li>
@@ -1070,6 +1081,12 @@
         <div class="library-shelf">
           <p class="eyebrow library-shelf-label">Rayon vidéos — à regarder maintenant</p>
           <ul class="library-list" id="video-shelf-list"></ul>
+        </div>
+
+        <div class="library-shelf" id="resource-library-shelf">
+          <p class="eyebrow library-shelf-label">Bibliothèque DDA</p>
+          <div id="resource-library-empty" class="resource-library-empty" hidden>Ta bibliothèque de ressources apparaîtra ici dès que de nouveaux documents, outils ou indicateurs seront publiés.</div>
+          <div id="resource-library-categories"></div>
         </div>
 
         <article class="resource-feature premium-resource">
@@ -1089,31 +1106,31 @@
       </section>
 
       <section class="view" id="membership" aria-labelledby="membership-title">
-        <div class="section-intro"><p class="eyebrow gold">Accès DDA</p><h1 id="membership-title">Grandir à ton rythme.</h1><p>DDA Free pose les fondations. Approfondis ton apprentissage avec DDA Premium : accède à un parcours plus approfondi, développe tes compétences et renforce ta maîtrise des marchés financiers, pour 12 000 FCFA par mois.</p></div>
+        <div class="section-intro"><p class="eyebrow gold">Accès DDA</p><h1 id="membership-title">Grandir à ton rythme.</h1><p>DDA Free pose les fondations. Premium est un parcours complémentaire; son tarif de référence est indicatif à 15 000 FCFA/mois et reste soumis à validation de production.</p></div>
         <div class="membership-status-line"><span>État de l’accès</span><strong id="membership-status">DDA Free</strong><small id="membership-status-note">Disponible maintenant · Aucun paiement actif</small></div>
         <section class="trust-orientation-panel" aria-labelledby="trust-orientation-title">
           <div><p class="eyebrow gold">Avant de choisir</p><h2 id="trust-orientation-title">Lis l’état réel de chaque niveau.</h2><p>Cette page oriente ; elle ne crée ni achat ni droit Premium. Le statut affiché dépend de ce qui est réellement opérationnel aujourd’hui.</p></div>
           <ol class="trust-orientation-steps">
             <li><span>01</span><div><strong>Free</strong><small>Disponible maintenant · progression locale</small></div></li>
-            <li><span>02</span><div><strong>Premium</strong><small>12 000 FCFA/mois · Paiement en cours d’activation</small></div></li>
+            <li><span>02</span><div><strong>Premium</strong><small>15 000 FCFA/mois · tarif indicatif, sous réserve de validation</small></div></li>
             <li><span>03</span><div><strong>Access</strong><small>Bourses et accès sponsorisés · à préparer</small></div></li>
           </ol>
         </section>
 
         <div class="plan-grid">
           <article class="plan-card current-plan"><p class="eyebrow">Ce que tu as aujourd’hui</p><h2>DDA Free</h2><p class="plan-tagline">Pour démarrer sérieusement, sans rien débourser.</p><ul><li>Parcours M0 Fondations et ses leçons</li><li>Exercices, quiz et Fil de maîtrise réel</li><li>Journal &amp; Plan</li><li>Market Intelligence (aperçu)</li></ul><span class="plan-state" id="free-plan-state">Formule active</span></article>
-          <article class="plan-card premium-plan" id="premium-panel"><p class="eyebrow gold">DDA Premium</p><h2>DDA Premium</h2><p class="plan-tagline">Pour transformer la compréhension en compétence mesurable.</p><div class="plan-price"><strong>12 000 FCFA</strong><span>/ mois</span></div><p class="premium-local-status">Abonnement DDA Premium à 12 000 FCFA par mois. Le paiement en ligne est en cours d’activation technique : inscris-toi ci-dessous pour être averti(e) dès l’ouverture — cette page n’est pas un abonnement actif tant que le paiement réel n’est pas confirmé.</p><ul><li>Leçons Premium P2 : risque avant entrée et trade contrôlé</li><li>Risk Plan Lab avec validation du scénario et conditions de non-trade</li><li>Assessment Controlled Decision et preuve de compétence</li><li>Revue hebdomadaire, ressources avancées et pont vers le Journal</li></ul><button type="button" class="primary-action" id="premium-subscribe-cta">S’abonner — 12 000 FCFA/mois <span>→</span></button><button class="secondary-action" id="preview-premium">Voir l’aperçu Premium <span>→</span></button><button class="secondary-action premium-track-entry" data-view="premium-track">Ouvrir le Premium Track P2 <span>→</span></button><button class="text-action plan-revert" id="revert-free" hidden>Revenir à DDA Free</button><small class="demo-note">Paiement en ligne en cours d’activation · inscription d’intérêt disponible ci-dessous</small><a class="text-action membership-preparation-link" href="launch/">Comprendre la préparation commerciale <span>→</span></a></article>
+          <article class="plan-card premium-plan" id="premium-panel"><p class="eyebrow gold">DDA Premium</p><h2>DDA Premium</h2><p class="plan-tagline">Pour transformer la compréhension en compétence mesurable.</p><div class="plan-price"><strong>15 000 FCFA</strong><span>/ mois</span></div><p class="premium-local-status">Tarif de référence indicatif : 15 000 FCFA par mois, sous réserve de validation de production. Aucun droit Premium n’est accordé par un simple changement d’état local ; l’accès Premium sera accordé uniquement après confirmation serveur d’un paiement validé.</p><ul><li>Leçons Premium P2 : risque avant entrée et trade contrôlé</li><li>Risk Plan Lab avec validation du scénario et conditions de non-trade</li><li>Assessment Controlled Decision et preuve de compétence</li><li>Revue hebdomadaire guidée et ressources avancées, selon le statut affiché dans l’Academy</li></ul><button type="button" class="primary-action" id="premium-subscribe-cta">Manifester mon intérêt pour Premium <span>→</span></button><button class="secondary-action" id="preview-premium">Voir l’aperçu Premium <span>→</span></button><button class="secondary-action premium-track-entry" data-view="premium-track">Ouvrir le Premium Track P2 <span>→</span></button><button class="text-action plan-revert" id="revert-free" hidden>Revenir à DDA Free</button><small class="demo-note">Ouverture prochaine · aucun paiement ni abonnement actif sur cette page</small><a class="text-action membership-preparation-link" href="launch/">Comprendre la préparation commerciale <span>→</span></a></article>
         </div>
 
         <section class="panel founder-pack-panel" aria-labelledby="founder-pack-title">
-          <div class="panel-heading"><div><p class="eyebrow gold">Offre de lancement · sous réserve</p><h2 id="founder-pack-title">Pack Fondateur — 3 mois</h2></div></div>
-          <p>Un tarif de lancement est envisagé pour les tout premiers abonnés : <strong>33 000 FCFA pour 3 mois</strong> de DDA Premium. <strong>Ce prix et ses conditions sont sous réserve de confirmation définitive</strong> et ne sont pas encore activés — aucun paiement n’est possible pour ce pack aujourd’hui.</p>
-          <p class="demo-note">Intéressé(e) par le Pack Fondateur ? Enregistre ton intérêt dans le panneau ci-dessous : il sera pris en compte dès l’activation du paiement.</p>
+          <div class="panel-heading"><div><p class="eyebrow gold">Offre de lancement · sous réserve</p><h2 id="founder-pack-title">Offre de lancement</h2></div></div>
+          <p>Aucune offre de lancement n’est annoncée avant validation de ses conditions. Le tarif de référence Premium reste indicatif et soumis à validation de production.</p>
+          <p class="demo-note">Tu peux noter ton intérêt sur cet appareil; cette préférence ne constitue ni une inscription, ni un abonnement, ni une notification.</p>
         </section>
 
         <section class="panel premium-waitlist-panel" id="premium-waitlist-panel" aria-labelledby="premium-waitlist-title">
-          <div class="panel-heading"><div><p class="eyebrow gold">Avant l’ouverture du paiement</p><h2 id="premium-waitlist-title">Intérêt pour Premium</h2></div></div>
-          <p>Le paiement en ligne de DDA Premium est en cours d’activation technique. Tu peux déjà noter ton intérêt sur cet appareil pour être informé(e) dès l’ouverture. Cette préférence reste dans ce navigateur : elle ne crée aucune inscription et n’envoie aucune notification.</p>
+          <div class="panel-heading"><div><p class="eyebrow gold">Sans souscription ni liste d’attente</p><h2 id="premium-waitlist-title">Intérêt pour Premium</h2></div></div>
+          <p>Enregistrer ton intérêt sur cet appareil ne crée ni compte, ni abonnement, ni liste d’attente et n’envoie aucune notification. Cette préférence reste dans ce navigateur seulement.</p>
           <div id="premium-waitlist-form">
             <label class="premium-waitlist-consent"><input type="checkbox" id="premium-waitlist-consent"> Je comprends que cette préférence reste enregistrée sur cet appareil et ne déclenche aucune notification.</label>
             <button class="secondary-action" id="premium-waitlist-join" disabled>Enregistrer mon intérêt sur cet appareil</button>
@@ -1126,10 +1143,10 @@
           <p class="access-model-intro">Free doit rester utile. Premium doit apporter une profondeur réellement construite. Access préparera plus tard des bourses ou accès sponsorisés — rien n’est encore ouvert ni financé.</p>
           <div class="access-model-grid">
             <article><span class="access-model-kicker">Disponible maintenant</span><h3>DDA Free</h3><p>M0, exercices, feedback, progression, Journal &amp; Plan local et ressources Free.</p><strong>Valeur autonome</strong></article>
-            <article><span class="access-model-kicker gold">Premium</span><h3>DDA Premium</h3><p>P2 Risque et discipline, leçons authored, Risk Plan Lab, assessment et preuve de compétence.</p><strong>12 000 FCFA/mois · Paiement en cours d’activation</strong></article>
+            <article><span class="access-model-kicker gold">Premium</span><h3>DDA Premium</h3><p>P2 Risque et discipline, leçons authored, Risk Plan Lab, assessment et preuve de compétence.</p><strong>15 000 FCFA/mois · tarif indicatif, sous réserve de validation</strong></article>
             <article><span class="access-model-kicker muted">À préparer</span><h3>DDA Access</h3><p>Bourses, tarifs réduits ou accès sponsorisés selon des règles publiées et validées côté serveur.</p><strong>Non disponible aujourd’hui</strong></article>
           </div>
-          <div class="access-model-rules"><strong>Conditions actuelles :</strong> DDA Premium est une offre réelle à 12 000 FCFA/mois ; aucun checkout, abonnement ou renouvellement automatique n’est activé avant la fin de l’activation technique du paiement en ligne. Une modification de l’état local ne pourra jamais constituer un achat ou un droit Premium serveur.</div>
+          <div class="access-model-rules"><strong>Référence commerciale :</strong> 15 000 FCFA/mois à titre indicatif, sous réserve de validation de production. Les droits Premium ne sont jamais accordés par un changement d’état local; ils nécessitent une confirmation serveur réelle.</div>
         </section>
 
         <section class="panel membership-roadmap">
@@ -1138,13 +1155,13 @@
           <ol class="roadmap-track">
             <li class="status-partial">Journal &amp; Plan <small>Fondation active</small></li>
             <li class="status-demo">Market Intelligence <small>Aperçu éditorial</small></li>
-            <li class="status-partial">Revue hebdomadaire <small>Disponible en aperçu</small></li>
+            <li class="status-partial">Outil d’auto-revue <small>Aperçu local</small></li>
             <li class="status-future">Decision Replay <small>À construire</small></li>
             <li class="status-future">Darius AI <small>À construire</small></li>
             <li class="status-future">Trading Lab <small>À construire</small></li>
             <li class="status-future">Trader DNA <small>À construire</small></li>
           </ol>
-          <span class="future-label"><svg class="icon"><use href="#icon-compass"/></svg> Aujourd’hui : P2, Risk Plan Lab, Controlled Decision, preuve de compétence et Revue hebdomadaire sont utilisables en aperçu Premium sur cet appareil. Les futures briques restent clairement signalées.</span>
+          <span class="future-label"><svg class="icon"><use href="#icon-compass"/></svg> Aujourd’hui : P2, Risk Plan Lab, Controlled Decision et les preuves pédagogiques sont explorables en aperçu sur cet appareil. L’auto-revue reste personnelle et locale; les futures briques sont clairement signalées.</span>
         </section>
 
         <section class="panel family-panel" aria-labelledby="family-title">
@@ -1198,7 +1215,7 @@
             <article class="premium-value-card"><span class="premium-value-number">01</span><h3>Construire</h3><p>Deux leçons P2 te font expliciter le risque, l’entrée, l’invalidation et la condition de non-trade avant toute décision.</p><button class="text-action" type="button" data-view="lesson-p21">Commencer P2 <span>→</span></button></article>
             <article class="premium-value-card"><span class="premium-value-number">02</span><h3>Tester</h3><p>Le Risk Plan Lab transforme une idée en plan contrôlable dans un scénario synthétique, avec feedback et tentatives conservées localement.</p><button class="text-action" type="button" data-view="premium-lab">Ouvrir le Lab <span>→</span></button></article>
             <article class="premium-value-card"><span class="premium-value-number">03</span><h3>Valider</h3><p>Controlled Decision vérifie la discipline du processus, puis crée une preuve de compétence reliée au Journal.</p><button class="text-action" type="button" data-view="premium-assessment">Voir l’assessment <span>→</span></button></article>
-            <article class="premium-value-card"><span class="premium-value-number">04</span><h3>Revoir</h3><p>La Revue hebdomadaire transforme tes observations en points forts, schémas récurrents et prochaine action.</p><button class="text-action" type="button" data-view="journal">Ouvrir la Revue <span>→</span></button></article>
+            <article class="premium-value-card"><span class="premium-value-number">04</span><h3>Revoir</h3><p>L’outil d’auto-revue organise les observations du Journal en points forts, schémas récurrents et prochaine action, sur cet appareil seulement.</p><button class="text-action" type="button" data-view="journal">Ouvrir la Revue <span>→</span></button></article>
             <article class="premium-value-card"><span class="premium-value-number">05</span><h3>Conserver</h3><p>La preuve de compétence, le Journal et la Progression rendent le travail visible sans promettre de rendement ni de certification officielle.</p><button class="text-action" type="button" data-view="progress">Voir les preuves <span>→</span></button></article>
             <article class="premium-value-card"><span class="premium-value-number">06</span><h3>Approfondir</h3><p>Les Ressources Premium donnent un atelier supplémentaire pour relier la méthode, le risque et tes traces de travail.</p><button class="text-action" type="button" data-view="resources">Voir les ressources <span>→</span></button></article>
           </div>
@@ -1837,6 +1854,7 @@
         <a href="about/">À propos de DDA</a>
         <a href="faq/">FAQ — page dédiée</a>
         <a href="launch/">Pilote &amp; préparation</a>
+        <button type="button" data-dda-open-consent>Préférences cookies</button>
       </nav>
       <small>Pour les annonces générales, utilise Telegram ou WhatsApp. Pour une demande personnelle, privilégie l’e-mail.</small>
     </footer>
@@ -1911,5 +1929,6 @@
   <script src="brvm-publications.js"></script>
   <script src="market-ticker.js"></script>
   <script src="app.js"></script>
+  <script src="dda-consent.js"></script>
 </body>
 </html>

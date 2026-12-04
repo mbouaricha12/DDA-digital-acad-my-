@@ -3414,3 +3414,11 @@ button.brvm-pole-item:hover,button.brvm-pole-item:focus-visible{border-color:rgb
 .lesson-main p{line-height:1.72}
 .lesson-main :is(.learning-check,.exercise-block,.quiz-block){scroll-margin-top:90px}
 @media(max-width:720px){.lesson-layout{padding-inline:14px}.lesson-quick-nav{gap:4px 12px}.module-toc{padding:10px 12px}.module-toc-status{font-size:9px}.lesson-main p{font-size:15px;line-height:1.68}}
+
+/* BRVM public register: long empty-state copy and provenance badges must remain usable on narrow screens. */
+.brvm-publications-empty-copy>div{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:460px){
+  .brvm-publications-head .data-badge,.brvm-data-register-heading .data-badge,.brvm-status-badge{white-space:normal;max-width:100%;line-height:1.3;text-align:left;overflow-wrap:anywhere}
+  .brvm-data-register-heading{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+  .brvm-data-register-heading .data-badge{justify-self:start}
+}

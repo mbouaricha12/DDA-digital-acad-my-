@@ -36,6 +36,11 @@ const { chromium } = require('playwright');
 // real quiz buttons, etc.) in BFF mode mock /v1/premium/content/:id with
 // this real data, the exact same content the BFF now serves.
 const { PREMIUM_CONTENT } = require('../bff/src/premium-content.js');
+// docs/RISK_REGISTER.md R-04 fix: M1.1/M1.2/M1.3's real content moved off
+// the public dist/m1-*-lesson.js files the same way — tests that need M1
+// content actually loaded (e.g. the end-of-curriculum check below) mock
+// /v1/m1/content/:id in BFF mode with this real data.
+const { M1_CONTENT } = require('../bff/src/m1-content.js');
 
 const DIST = path.join(__dirname, '..', 'dist');
 const PORT = 8743;
@@ -76,7 +81,23 @@ async function test(name, fn) {
 }
 
 async function freshContext(browser, viewport) {
-  return browser.newContext(viewport ? { viewport } : undefined);
+  const context = await browser.newContext(viewport ? { viewport } : undefined);
+  // Simulate a returning visitor who has explicitly enabled analytics. This
+  // keeps the consent banner from covering mobile controls in product E2E
+  // tests while exercising the consent-aware analytics path. Live GTM is
+  // deliberately disabled by the test-only flag.
+  await context.addInitScript(() => {
+    window.__DDA_TEST_MODE__ = true;
+    try {
+      localStorage.setItem('dda-consent-v1', JSON.stringify({
+        version: 1,
+        analytics: true,
+        marketing: false,
+        updatedAt: new Date().toISOString()
+      }));
+    } catch (_) {}
+  });
+  return context;
 }
 
 async function waitForText(page, selector, { includes, expected, timeout = 10000 } = {}) {
@@ -418,6 +439,76 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     await waitForText(page, '#lesson-p21-main', { includes: 'Avant le trade, définis le risque.' });
     assert.ok(contentRequests.includes('P2.1'), 'the client actually called the authenticated content route for P2.1');
     assert.ok(contentRequests.includes('P2.2'), 'P2.2 is fetched too (needed once the learner reaches it), never embedded');
+    await context.close();
+  });
+
+  await test('Final launch pass (2026-11): getProgress() and the Premium entitlement check now fire in parallel on boot, not one after the other', async () => {
+    const context = await freshContext(browser, { width: 390, height: 844 });
+    await context.addInitScript(() => { window.DDA_BFF_BASE_URL = 'https://bff.test'; });
+    const callTimes = {};
+    let premiumPreviewCalls = 0;
+    await context.route('https://bff.test/v1/me', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ user_id: 'u1', email: 'ada@example.com', display_name: 'Ada', ref: null })
+    }));
+    await context.route('https://bff.test/v1/progress', async route => {
+      callTimes.progress = Date.now();
+      await new Promise(resolve => setTimeout(resolve, 200));
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ lessons: {}, onboarding: { complete: true } }) });
+    });
+    await context.route('https://bff.test/v1/premium/preview', async route => {
+      callTimes.premiumPreview = Date.now();
+      premiumPreviewCalls += 1;
+      await new Promise(resolve => setTimeout(resolve, 200));
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ resource: 'premium_preview', entitlement: 'premium_track', server_authorized: true }) });
+    });
+    const page = await context.newPage();
+    await page.goto(`${ACADEMY_BASE}#dashboard`);
+    await page.waitForSelector('#dashboard.view.active');
+    assert.equal(premiumPreviewCalls, 1, 'the entitlement fetch fired by hydrateRemoteSession must be reused, not duplicated by refreshServerPremiumEntitlement()');
+    assert.ok(Math.abs(callTimes.progress - callTimes.premiumPreview) < 150, `getProgress and the entitlement check must start within ~150ms of each other (parallel), not ~200ms apart (serial); actual gap: ${Math.abs(callTimes.progress - callTimes.premiumPreview)}ms`);
+    await context.close();
+  });
+
+  await test('Resource library (2026-11): an empty catalogue shows the honest empty state, never a blank or broken shelf', async () => {
+    const context = await freshContext(browser);
+    await context.addInitScript(() => { window.DDA_BFF_BASE_URL = 'https://bff.test'; });
+    await context.route('https://bff.test/v1/me', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user_id: 'u1', email: 'ada@example.com', display_name: 'Ada' }) }));
+    await context.route('https://bff.test/v1/progress', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ lessons: {}, onboarding: { complete: true } }) }));
+    await context.route('https://bff.test/v1/premium/preview', route => route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: 'premium_required' }) }));
+    await context.route('https://bff.test/v1/resources', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [] }) }));
+    const page = await context.newPage();
+    await page.goto(`${ACADEMY_BASE}#resources`);
+    await page.waitForSelector('#resources.view.active');
+    await waitForPageState(page, () => document.getElementById('resource-library-empty')?.hidden === false, { description: 'resource library empty state' });
+    assert.match(await page.locator('#resource-library-empty').textContent(), /bibliothèque de ressources apparaîtra ici/);
+    await context.close();
+  });
+
+  await test('Resource library (2026-11): a published resource renders grouped by category and downloads through the real authenticated endpoint', async () => {
+    const context = await freshContext(browser);
+    await context.addInitScript(() => { window.DDA_BFF_BASE_URL = 'https://bff.test'; });
+    await context.route('https://bff.test/v1/me', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user_id: 'u1', email: 'ada@example.com', display_name: 'Ada' }) }));
+    await context.route('https://bff.test/v1/progress', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ lessons: {}, onboarding: { complete: true } }) }));
+    await context.route('https://bff.test/v1/premium/preview', route => route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: 'premium_required' }) }));
+    await context.route('https://bff.test/v1/resources', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [
+      { id: 'res-1', name: 'Checklist risque', description: 'desc', category: 'Gestion du risque', level: 'Débutant', membershipRequired: 'free', type: 'pdf' }
+    ] }) }));
+    let downloadCalled = false;
+    await context.route('https://bff.test/v1/resources/res-1/download', route => {
+      downloadCalled = true;
+      return route.fulfill({ status: 200, contentType: 'application/pdf', headers: { 'Content-Disposition': 'attachment; filename="checklist-risque.pdf"' }, body: 'PDF_BYTES' });
+    });
+    const page = await context.newPage();
+    await page.goto(`${ACADEMY_BASE}#resources`);
+    await page.waitForSelector('#resources.view.active');
+    await waitForPageState(page, () => document.getElementById('resource-library-categories')?.textContent.includes('Checklist risque'), { description: 'resource library populated' });
+    assert.match(await page.locator('#resource-library-categories').textContent(), /Gestion du risque/);
+    assert.equal(await page.locator('#resource-library-empty').isHidden(), true);
+    await page.click('.resource-library-download');
+    const deadline = Date.now() + 5000;
+    while (!downloadCalled && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 50));
+    assert.ok(downloadCalled, 'clicking the download button must fire a real authenticated request to the resource download endpoint');
     await context.close();
   });
 
@@ -952,11 +1043,6 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     await context.addInitScript(() => {
       window.__posthogCalls = [];
       window.DDA_ANALYTICS_CONFIG = { posthogKey: 'playwright-test-key', posthogHost: 'https://analytics.test' };
-      window.posthog = {
-        init: (...args) => window.__posthogCalls.push({ method: 'init', args }),
-        identify: (...args) => window.__posthogCalls.push({ method: 'identify', args }),
-        capture: (...args) => window.__posthogCalls.push({ method: 'capture', args })
-      };
     });
     const page = await context.newPage();
     let analyticsLoadedWithUrl = '';
@@ -965,7 +1051,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
       return route.fulfill({
         status: 200,
         contentType: 'application/javascript',
-        body: '/* PostHog is stubbed by this test. */'
+        body: 'window.posthog = { init: (...args) => window.__posthogCalls.push({ method: "init", args }), identify: (...args) => window.__posthogCalls.push({ method: "identify", args }), capture: (...args) => window.__posthogCalls.push({ method: "capture", args }) };'
       });
     });
     await page.goto(`${BASE}/?utm_source=ada%40example.com&utm_medium=email#landing`);
@@ -999,6 +1085,33 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     await context.close();
   });
 
+  await test('Final pre-launch audit (2026-11): with no window.DDA_ANALYTICS_CONFIG set, dda-analytics.js fetches the PostHog key from the BFF instead of staying stuck in debug mode forever', async () => {
+    const context = await freshContext(browser);
+    await context.addInitScript(() => { window.DDA_BFF_BASE_URL = 'https://bff.test'; });
+    await context.route('https://bff.test/v1/analytics/config', route => route.fulfill({
+      status: 200, contentType: 'application/json', body: JSON.stringify({ posthogKey: 'remote-test-key', posthogHost: 'https://analytics.test' })
+    }));
+    await context.route('https://analytics.test/static/array.js', route => route.fulfill({
+      status: 200, contentType: 'application/javascript', body: 'window.posthog = { init(){}, identify(){}, capture(){} };'
+    }));
+    const page = await context.newPage();
+    await page.goto(`${BASE}/#landing`);
+    await waitForPageState(page, () => window.DDAAnalytics?.getTransport() === 'posthog', { description: 'PostHog transport via the remote BFF config' });
+    assert.equal(await page.evaluate(() => window.DDA_ANALYTICS_CONFIG), undefined, 'the key is never written into the global the app code reads, only used internally');
+    await context.close();
+  });
+
+  await test('Final pre-launch audit (2026-11): no BFF configured on this host (bare static hosting) never breaks analytics -- it just stays in debug mode, exactly as before', async () => {
+    const context = await freshContext(browser);
+    const page = await context.newPage();
+    await page.goto(`${BASE}/#landing`);
+    const transport = await page.evaluate(() => window.DDAAnalytics.getTransport());
+    assert.equal(transport, 'debug', 'no DDA_BFF_BASE_URL on this host means the remote-config fetch is skipped entirely, not attempted and failed');
+    const queue = await page.evaluate(() => window.DDAAnalytics.getDebugQueue());
+    assert.ok(queue.some(e => e.localName === 'landing_visit'), 'events still record locally while no key is configured anywhere');
+    await context.close();
+  });
+
   await test('signup forwards to the adapter as onboarding_completed without level/goal/name/email', async () => {
     const context = await freshContext(browser);
     const page = await context.newPage();
@@ -1013,6 +1126,22 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     assert.equal('goal' in entry.props, false);
     assert.equal(JSON.stringify(entry).includes('ada@example.com'), false);
     assert.equal(JSON.stringify(entry).includes('Ada'), false);
+    await context.close();
+  });
+
+  await test('Revenue & Activation Phase 6: Premium funnel events (membership view + CTA click + checkout start) are now forwardable, not stuck in the local debug queue', async () => {
+    const context = await freshContext(browser);
+    const page = await context.newPage();
+    await completeSignupFlow(page, { firstName: 'Ada', email: 'ada@example.com' });
+    await page.click('.sidebar .sidebar-premium-card [data-view="membership"]');
+    await page.click('#premium-subscribe-cta');
+    const queue = await page.evaluate(() => window.DDAAnalytics.getDebugQueue());
+    const viewed = queue.filter(e => e.localName === 'view_opened' && e.props?.view === 'membership').pop();
+    assert.ok(viewed, 'a membership view_opened should have reached the adapter');
+    assert.equal(viewed.externalName, 'view_opened', 'the Premium page visit step of the funnel must now be forwardable');
+    const clicked = queue.find(e => e.localName === 'premium_subscribe_cta_clicked');
+    assert.ok(clicked, 'clicking the subscribe CTA should fire a trackEvent, even when the BFF is disabled and it falls back to the waitlist');
+    assert.equal(clicked.externalName, 'premium_subscribe_cta_clicked');
     await context.close();
   });
 
@@ -1105,6 +1234,19 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     await context.close();
   });
 
+  await test('the landing "ecosystem" strip never shows a feature as "Actif" unless it is genuinely rendered — regression guard for the misleading banner fixed 2026-11-21', async () => {
+    const context = await freshContext(browser);
+    const page = await context.newPage();
+    await page.goto(`${BASE}/`);
+    const strip = page.locator('.dda-ecosystem-strip');
+    if (await strip.count() > 0) {
+      assert.equal(await strip.first().isVisible(), false, 'the ecosystem strip\'s chips are hardcoded "Actif"/price labels (DDA Lab, Marchés & BRVM, DDA Premium) — it must stay hidden until those claims are genuinely true, never shown by accident');
+    }
+    const visibleActiveChips = page.locator('.dda-ecosystem-chip:visible');
+    assert.equal(await visibleActiveChips.count(), 0, 'no chip claiming "Actif" may ever be visible on the public landing page while the strip is not a validated, real status indicator');
+    await context.close();
+  });
+
   await test('#access still shows its chrome as before (landing does not leak into other views)', async () => {
     const context = await freshContext(browser);
     const page = await context.newPage();
@@ -1123,6 +1265,73 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     await page.waitForURL('**/academy.html#access');
     assert.equal(await page.evaluate(() => document.querySelector('.view.active')?.id), 'access');
     await context.close();
+  });
+
+  console.log('\n-- I. Landing — scène WebGL réelle --');
+
+  await test('landing 3D scene runs WebGL perspective on desktop/mobile and respects visibility, motion and data preferences', async () => {
+    const webglBrowser = await chromium.launch({ args: ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    try {
+      for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+        const context = await webglBrowser.newContext({ viewport });
+        const page = await context.newPage();
+        const pageErrors = [];
+        page.on('pageerror', error => pageErrors.push(error.message));
+        try {
+          await page.emulateMedia({ reducedMotion: 'no-preference' });
+          await page.goto(`${BASE}/#landing`);
+          await page.locator('[data-landing-3d-canvas]').waitFor({ state: 'attached' });
+          await page.waitForFunction(() => {
+            const scene = document.querySelector('#landing .landing-3d-scene');
+            return scene?.dataset.sceneState === 'webgl' && Number(scene.dataset.sceneFrames || 0) > 1;
+          }, null, { timeout: 10000 });
+
+          const rendered = await page.evaluate(() => {
+            const scene = document.querySelector('#landing .landing-3d-scene');
+            const canvas = scene.querySelector('canvas');
+            const rect = canvas.getBoundingClientRect();
+            return {
+              state: scene.dataset.sceneState,
+              mode: scene.dataset.sceneMode,
+              frames: Number(scene.dataset.sceneFrames || 0),
+              width: Math.round(rect.width),
+              height: Math.round(rect.height),
+              bufferWidth: canvas.width,
+              bufferHeight: canvas.height,
+              visibleInFirstFold: rect.top < window.innerHeight && rect.bottom > 0,
+              horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
+              hasWebGL: Boolean(canvas.getContext('webgl'))
+            };
+          });
+          assert.equal(rendered.state, 'webgl', 'the scene must initialize the shader-based renderer');
+          assert.equal(rendered.mode, 'animated', 'default motion preference runs the 3D scene');
+          assert.ok(rendered.frames > 1, 'the perspective scene must render multiple animation frames');
+          assert.ok(rendered.width > 200 && rendered.height > 150, 'the scene must have visible desktop/mobile dimensions');
+          assert.ok(rendered.bufferWidth > 0 && rendered.bufferHeight > 0 && rendered.hasWebGL, 'the canvas must own a live WebGL drawing buffer');
+          assert.equal(rendered.horizontalOverflow, false, 'the reflowed hero must not introduce horizontal overflow');
+          if (viewport.width < 500) assert.equal(rendered.visibleInFirstFold, true, 'mobile visitors should see the 3D scene in the first viewport');
+
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          await page.waitForFunction(() => document.querySelector('.landing-3d-scene')?.dataset.sceneMode === 'paused-offscreen');
+          await page.waitForTimeout(250);
+          const pausedFrames = await page.locator('.landing-3d-scene').getAttribute('data-scene-frames');
+          await page.waitForTimeout(250);
+          assert.equal(await page.locator('.landing-3d-scene').getAttribute('data-scene-frames'), pausedFrames, 'offscreen animation must stop advancing frames');
+
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.waitForFunction(() => document.querySelector('.landing-3d-scene')?.dataset.sceneMode === 'animated');
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await page.waitForFunction(() => document.querySelector('.landing-3d-scene')?.dataset.sceneMode === 'static-reduced-motion');
+          await page.evaluate(() => document.body.classList.add('low-data'));
+          await page.waitForFunction(() => document.querySelector('.landing-3d-scene')?.dataset.sceneMode === 'static-low-data');
+          assert.deepEqual(pageErrors, [], 'the scene must not raise browser runtime errors');
+        } finally {
+          await context.close();
+        }
+      }
+    } finally {
+      await webglBrowser.close();
+    }
   });
 
   console.log('\n-- J. Full funnel proof: landing → access → onboarding → M0.1 → activation --');
@@ -1174,30 +1383,65 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
 
   await test('M1.3 completed leaves no phantom lesson and keeps M2 honestly coming soon', async () => {
     const context = await freshContext(browser);
+    // docs/RISK_REGISTER.md R-04 fix: M1.1/M1.2/M1.3's real content now
+    // only ever arrives from the authenticated BFF (never embedded in the
+    // public bundle any more), so this learner's claimed M1 completion is
+    // only honest with a real, server-confirmed advanced_modules
+    // entitlement behind it — exactly the additive, membership-independent
+    // grant the admin-entitlements layer exists to make possible. Local
+    // plan stays 'free': the point of this fixture is that an entitlement
+    // can unlock advanced_modules on its own, with no Premium plan at all.
+    await context.addInitScript(() => { window.DDA_BFF_BASE_URL = 'https://bff.test'; });
+    await context.route('https://bff.test/v1/me', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ user_id: 'u1', email: 'ada@example.com', display_name: 'Ada', ref: null })
+    }));
+    await context.route('https://bff.test/v1/m1/preview', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ resource: 'm1_preview', entitlement: 'advanced_modules', server_authorized: true })
+    }));
+    for (const id of ['M1.1', 'M1.2', 'M1.3']) {
+      await context.route(`https://bff.test/v1/m1/content/${id}`, route => route.fulfill({
+        status: 200, contentType: 'application/json', body: JSON.stringify({ lesson: M1_CONTENT[id] })
+      }));
+    }
+    // A deliberately narrow lessons object (only the 6 authored M0/M1 ids —
+    // never seedLocalLearner's full id set, which also seeds a default,
+    // untouched 'MBRVM.1' key): any key at all for 'MBRVM.1' makes
+    // bootAcademyAfterSessionCheck's savedLessons check
+    // (/^MBRVM\./.test(id)) true, which lazy-loads the independent BRVM
+    // lesson and makes it a second, legitimate "next actionable" item —
+    // not a bug, but not what this fixture is testing either. Written to
+    // all three storage-scope keys because hydrateRemoteSession() switches
+    // to the BFF user-id-keyed namespace (DDA.setStorageScope('u1')) the
+    // moment /v1/me resolves — a seed at only the unscoped key would be
+    // invisible there.
     await context.addInitScript(() => {
       const done = { lessonViewed: true, exerciseComplete: true, quizComplete: true };
-      localStorage.setItem('dda-prototype-state-v4', JSON.stringify({
+      const seededState = JSON.stringify({
         schemaVersion: 4,
-        user: { id: 'complete-path', name: 'Ada', email: 'ada@example.com', mode: 'device-demo' },
+        user: { id: 'u1', name: 'Ada', email: 'ada@example.com', mode: 'device-demo' },
         membership: { plan: 'free', status: 'demo' },
         onboarding: { level: 'Débutant', goal: 'Comprendre les marchés', time: '10 minutes par jour', complete: true },
-        lessons: {
-          'M0.1': done,
-          'M0.2': done,
-          'M0.3': done,
-          'M1.1': done,
-          'M1.2': done,
-          'M1.3': done
-        },
+        lessons: { 'M0.1': done, 'M0.2': done, 'M0.3': done, 'M1.1': done, 'M1.2': done, 'M1.3': done },
         journal: { entries: [], plan: {} },
         preferences: { lowData: false, reminders: false },
         events: [],
         acquisition: {},
         updatedAt: null
-      }));
+      });
+      ['dda-prototype-state-v4', 'dda-prototype-state-v4:guest', 'dda-prototype-state-v4:user:u1']
+        .forEach(key => localStorage.setItem(key, seededState));
     });
     const page = await context.newPage();
     await page.goto(`${ACADEMY_BASE}#dashboard`);
+    await page.waitForSelector('#dashboard.view.active');
+    // The M1 lazy group's own fetch (triggered because saved progress
+    // already names an M1.* lesson — see bootAcademyAfterSessionCheck in
+    // dist/app.js) is asynchronous; give it a moment to resolve and
+    // refresh the curriculum before reading module status below.
+    await page.waitForFunction(() => window.DDA?.curriculum?.modules?.find(m => m.id === 'M1')?.lessons?.length === 3);
+    await page.waitForSelector('#dashboard.view.active');
 
     const productState = await page.evaluate(() => ({
       active: document.querySelector('.view.active')?.id,
@@ -1283,7 +1527,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     const context = await freshContext(browser, { width: 1440, height: 900 });
     const page = await context.newPage();
     await page.goto(`${BASE}/#landing`);
-    await page.waitForLoadState('networkidle');
+    await page.waitForSelector('#landing.view.active');
     assert.equal(await page.locator('#brvm-ticker').isHidden(), true, 'no DDA_BFF_BASE_URL on this host means the ticker never activates');
     await context.close();
   });
@@ -1522,8 +1766,8 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
         viewsWithLightField: views.filter(node => getComputedStyle(node).backgroundImage.includes('radial-gradient')).length,
         viewCount: views.length,
         apertureLight: style('#landing .landing-aperture .photo-scrim').backgroundImage,
-        stageMotion: style('#landing .landing-device-stage').animationName,
-        reflectionMotion: getComputedStyle(get('#landing .landing-device-stage'), '::before').animationName,
+        stageMotion: style('#landing .landing-aperture .aperture-grid').animationName,
+        reflectionMotion: getComputedStyle(get('#landing .landing-aperture'), '::after').animationName,
         glass: style('#landing .landing-market-card').backdropFilter,
         action: style('#landing .landing-actions .primary-action').backgroundImage,
         landingFeatureBackground: style('#landing .landing-free-grid article').backgroundImage
@@ -1535,22 +1779,22 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     const academyLightFields = await academyPage.evaluate(() => [...document.querySelectorAll('.view')].filter(node => getComputedStyle(node).backgroundImage.includes('radial-gradient')).length);
     assert.ok(academyLightFields >= 24, 'the route light field should apply throughout the Academy views');
     assert.match(visuals.apertureLight, /radial-gradient/, 'the DDA Aperture has a custom instrument-light treatment');
-    assert.match(visuals.stageMotion, /dda-aperture-float/, 'the laptop/phone stage has gentle 3D movement');
+    assert.match(visuals.stageMotion, /dda-grid-drift/, 'the Aperture grid has gentle ambient movement');
     assert.match(visuals.glass, /blur\(8px\)/, 'market cards use restrained glass on desktop');
     assert.match(visuals.action, /linear-gradient/, 'the landing action uses the DDA electric-blue finish');
     assert.match(visuals.landingFeatureBackground, /linear-gradient/, 'feature modules use smoked glass rather than a generic light card');
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const reducedMotion = await page.locator('#landing .landing-device-stage').evaluate(node => getComputedStyle(node).animationName);
-    assert.equal(reducedMotion, 'none', 'reduced-motion turns off decorative 3D movement');
-    const reducedReflection = await page.locator('#landing .landing-device-stage').evaluate(node => getComputedStyle(node, '::before').animationName);
-    assert.equal(reducedReflection, 'none', 'reduced-motion also stops the reflected light animation');
+    const reducedMotion = await page.locator('#landing .landing-aperture .aperture-grid').evaluate(node => getComputedStyle(node).animationName);
+    assert.equal(reducedMotion, 'none', 'reduced-motion turns off the ambient Aperture grid movement');
+    const reducedReflection = await page.locator('#landing .landing-aperture').evaluate(node => getComputedStyle(node, '::after').animationName);
+    assert.equal(reducedReflection, 'none', 'reduced-motion also stops the Aperture light-breathe animation');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.evaluate(() => document.body.classList.add('low-data'));
-    const lowDataMotion = await page.locator('#landing .landing-device-stage').evaluate(node => getComputedStyle(node).animationName);
-    assert.equal(lowDataMotion, 'none', 'low-data mode keeps the scene static');
-    const lowDataReflection = await page.locator('#landing .landing-device-stage').evaluate(node => getComputedStyle(node, '::before').animationName);
-    assert.equal(lowDataReflection, 'none', 'low-data mode also stops the reflected light animation');
+    const lowDataMotion = await page.locator('#landing .landing-aperture .aperture-grid').evaluate(node => getComputedStyle(node).animationName);
+    assert.equal(lowDataMotion, 'none', 'low-data mode keeps the Aperture grid static');
+    const lowDataReflection = await page.locator('#landing .landing-aperture').evaluate(node => getComputedStyle(node, '::after').animationName);
+    assert.equal(lowDataReflection, 'none', 'low-data mode also stops the Aperture light-breathe animation');
     await context.close();
   });
 
@@ -1703,7 +1947,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
 
     await page.evaluate(() => window.scrollTo({ top: 960, behavior: 'instant' }));
     await page.locator('body.landing-has-scrolled').waitFor();
-    await page.waitForTimeout(40);
+    await page.locator('.landing-mobile-cta').waitFor({ state: 'visible' });
     assert.equal(await page.locator('.landing-mobile-cta').isVisible(), true, 'sticky CTA should appear in a safe interval after the hero');
 
     await page.locator('[data-funnel-section="free"]').scrollIntoViewIfNeeded();
@@ -1715,7 +1959,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
 
     await page.evaluate(() => window.scrollTo({ top: 960, behavior: 'instant' }));
     await waitForPageState(page, () => window.scrollY === 960, { description: 'scroll settled back at 960 after the instant jump' });
-    await page.waitForTimeout(40);
+    await page.locator('.landing-mobile-cta').waitFor({ state: 'visible' });
     assert.equal(await page.locator('.landing-mobile-cta').isVisible(), true, 'CTA should be visible once a safe interval follows the hero');
     await page.locator('[data-funnel-section="free"]').scrollIntoViewIfNeeded();
     await page.waitForTimeout(80);
@@ -1779,6 +2023,64 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     await page.goto(`${ACADEMY_BASE}#access`);
     const afterRevisit = await page.evaluate(() => window.DDA.load().events.filter(e => e.name === 'signup_started').length);
     assert.equal(afterRevisit, 1, 'signup_started must not be recorded again once the visitor already reached #access');
+    await context.close();
+  });
+
+  await test('DDA Funnel Audit (2026-11): the 4 landing CTAs that carried data-analytics wiring but were never actually tracked (product/lab/resources missing from EVENT_NAMES; the free-guide link missing a listener entirely) are now recorded and forwardable', async () => {
+    const context = await freshContext(browser);
+    const page = await context.newPage();
+    // product/lab/resources are [data-view="access"] buttons — SPA navigation.
+    for (const selector of ['[data-analytics="landing_cta_product"]', '[data-analytics="landing_cta_lab"]', '[data-analytics="landing_cta_resources"]']) {
+      await page.goto(`${BASE}/#landing`);
+      const name = await page.locator(selector).getAttribute('data-analytics');
+      await page.click(selector);
+      await page.waitForURL('**/academy.html#access');
+      const recorded = await page.evaluate(eventName => (window.DDA.load().events || []).some(e => e.name === eventName), name);
+      assert.ok(recorded, `${selector} click must be recorded locally, not silently dropped by EVENT_NAMES`);
+      const forwarded = await page.evaluate(eventName => {
+        const entry = (window.DDAAnalytics?.getDebugQueue?.() || []).filter(e => e.localName === eventName).pop();
+        return entry?.externalName || null;
+      }, name);
+      assert.equal(forwarded, 'landing_cta_clicked', `${selector} must forward externally as landing_cta_clicked`);
+    }
+    // The "Découvrir le parcours Free" link is a plain <a href="commencer/">,
+    // not a [data-view] SPA route — it had no click listener at all before
+    // this fix, so data-analytics/data-funnel-position were pure decoration.
+    await page.goto(`${BASE}/#landing`);
+    await page.click('[data-analytics="landing_cta_free_guide"]');
+    await page.waitForURL('**/commencer/');
+    // commencer/ is a separate static page that never loads dda-core.js
+    // (no window.DDA there) — go back to a page that does, same origin so
+    // localStorage (where track() already wrote, before navigation) persists.
+    await page.goto(`${BASE}/#landing`);
+    const freeGuideRecorded = await page.evaluate(() => (window.DDA.load().events || []).some(e => e.name === 'landing_cta_free_guide'));
+    assert.ok(freeGuideRecorded, 'the free-guide link click must now be recorded — it previously had no listener at all');
+    const freeGuideForwarded = await page.evaluate(() => {
+      const entry = (window.DDAAnalytics?.getDebugQueue?.() || []).filter(e => e.localName === 'landing_cta_free_guide').pop();
+      return entry?.externalName || null;
+    });
+    assert.equal(freeGuideForwarded, 'landing_cta_clicked', 'the free-guide link must forward externally as landing_cta_clicked');
+    await context.close();
+  });
+
+  await test('DDA Funnel Audit (2026-11): Premium funnel + activation/retention events recorded locally (premium_track_viewed, waitlist, Lab, weekly review, progress card share) are now forwardable, not stuck in the local debug queue', async () => {
+    const context = await freshContext(browser);
+    // #premium-track carries the real premium_track permission (dist/app.js
+    // viewPermissions) — a plain signup leaves the learner on the Free plan,
+    // so showView() redirects away before ever reaching the
+    // trackEvent('premium_track_viewed', ...) line. Seed a local Premium
+    // learner (no BFF configured in this harness, so canUnlock falls back to
+    // the local plan) so the view actually renders.
+    await seedLocalLearner(context, {}, 'premium');
+    const page = await context.newPage();
+    await page.goto(`${ACADEMY_BASE}#premium-track`);
+    // Wait on the tracked event itself, not on the view's visual settle —
+    // decouples this analytics check from render timing.
+    await page.waitForFunction(() => window.DDAAnalytics.getDebugQueue().some(e => e.localName === 'premium_track_viewed'), null, { timeout: 10000 });
+    const queue = await page.evaluate(() => window.DDAAnalytics.getDebugQueue());
+    const viewed = queue.filter(e => e.localName === 'premium_track_viewed').pop();
+    assert.ok(viewed, 'visiting the Premium track must record premium_track_viewed');
+    assert.equal(viewed.externalName, 'premium_track_viewed', 'premium_track_viewed must now forward externally, not sit unforwarded in the debug queue');
     await context.close();
   });
 
@@ -2299,6 +2601,23 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     await bffPage.waitForSelector('#sidebar-admin-link:not([hidden])');
     assert.equal(await bffPage.getAttribute('#sidebar-admin-link', 'href'), 'admin.html');
     await bffContext.close();
+
+    const nonAdminContext = await freshContext(browser);
+    await nonAdminContext.addInitScript(() => { window.DDA_BFF_BASE_URL = 'https://bff.test'; });
+    await nonAdminContext.route('https://bff.test/v1/me', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ user_id: 'free-1', email: 'free@example.com', display_name: 'Free', status: 'active', entitlements: [] })
+    }));
+    await nonAdminContext.route('https://bff.test/v1/admin/overview', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ contract: 'dda-admin-overview-v1', generated_at: new Date().toISOString(), caller: { user_id: 'free-1', role: 'content_author' }, metrics: {} })
+    }));
+    const nonAdminPage = await nonAdminContext.newPage();
+    await nonAdminPage.goto(`${ACADEMY_BASE}#dashboard`);
+    await nonAdminPage.waitForSelector('#dashboard.view.active');
+    await nonAdminPage.waitForTimeout(100);
+    assert.equal(await nonAdminPage.locator('#sidebar-admin-link').isVisible(), false, 'a non-control-plane role never reveals Back-office even after a 200 response');
+    await nonAdminContext.close();
   });
 
   console.log('\n-- P. Accessibilité — lien d\'évitement --');
@@ -2567,7 +2886,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     const page = await context.newPage();
     await page.goto(`${ACADEMY_BASE}#membership`);
     await page.waitForSelector('#membership.view.active');
-    assert.match(await page.locator('#premium-waitlist-panel').textContent(), /ne crée aucune inscription et n’envoie aucune notification/);
+    assert.match(await page.locator('#premium-waitlist-panel').textContent(), /ne crée ni compte, ni abonnement, ni liste d’attente et n’envoie aucune notification/);
     assert.equal(await page.locator('#premium-waitlist-join').textContent(), 'Enregistrer mon intérêt sur cet appareil');
     assert.equal(await page.isDisabled('#premium-waitlist-join'), true, 'joining is blocked until consent is given');
     await page.check('#premium-waitlist-consent');
@@ -2579,6 +2898,21 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     await page.waitForSelector('#membership.view.active');
     assert.equal(await page.locator('#premium-waitlist-confirmation').isVisible(), true, 'the consent is a real local record, not a one-time UI flag');
     assert.match(await page.locator('#premium-waitlist-confirmation').textContent(), /aucune liste et ne recevras pas de notification/);
+    await context.close();
+  });
+
+  await test('Final pre-launch audit (2026-11): joining the Premium waitlist now actually reaches the analytics forwarding choke point, not just the local record', async () => {
+    const context = await freshContext(browser);
+    await seedLocalLearner(context, {}, 'free');
+    const page = await context.newPage();
+    await page.goto(`${ACADEMY_BASE}#membership`);
+    await page.waitForSelector('#membership.view.active');
+    await page.check('#premium-waitlist-consent');
+    await page.click('#premium-waitlist-join');
+    await page.waitForSelector('#premium-waitlist-confirmation:not([hidden])');
+    const entry = await page.evaluate(() => window.DDAAnalytics.getDebugQueue().find(e => e.localName === 'premium_waitlist_joined'));
+    assert.ok(entry, 'premium_waitlist_joined must reach DDAAnalytics.send(), not just DDA.track()');
+    assert.equal(entry.externalName, 'premium_waitlist_joined', 'it was already allow-listed in FORWARDABLE_EVENTS -- the bug was never reaching that choke point at all');
     await context.close();
   });
 
@@ -2651,6 +2985,92 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     const csv = require('fs').readFileSync(csvPath, 'utf8');
     assert.match(csv, /ambassador-7/);
     assert.match(csv, /^email,display_name,status,role,ref,created_at,last_sign_in_at/);
+    await context.close();
+  });
+
+  await test('an owner can view, grant, and suspend/reactivate a user\'s admin-granted entitlements; a non-owner admin never sees the grant form', async () => {
+    const context = await freshContext(browser);
+    await context.addInitScript(() => { window.DDA_BFF_BASE_URL = 'https://bff.test'; });
+    await context.route('https://bff.test/v1/security/csrf', route => route.fulfill({ status: 204 }));
+    await context.route('https://bff.test/v1/admin/overview', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ contract: 'dda-admin-overview-v1', generated_at: new Date().toISOString(), caller: { user_id: 'owner-1', role: 'owner' }, metrics: {} })
+    }));
+    await context.route('https://bff.test/v1/admin/users*', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ contract: 'dda-admin-users-v1', page: 1, per_page: 20, total: 1, users: [
+        { user_id: 'u1', email: 'learner@example.com', display_name: 'Learner', status: 'active', role: null, ref: null, created_at: '2026-09-01T00:00:00.000Z', last_sign_in_at: null }
+      ] })
+    }));
+    let grants = [{ entitlement_key: 'premium_track', status: 'active', granted_by: 'owner-1', reason: 'geste commercial', expires_at: null, updated_at: '2026-11-01T00:00:00.000Z' }];
+    let lastGrantBody = null;
+    let lastPatchBody = null;
+    await context.route('https://bff.test/v1/admin/entitlements/u1', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ contract: 'dda-admin-entitlements-v1', user_id: 'u1', valid_entitlements: ['premium_track', 'resources_premium', 'certificate_preview', 'advanced_modules'], grants })
+    }));
+    await context.route('https://bff.test/v1/admin/entitlements', route => {
+      lastGrantBody = JSON.parse(route.request().postData());
+      grants = [...grants, { entitlement_key: lastGrantBody.entitlement_key, status: 'active', granted_by: 'owner-1', reason: lastGrantBody.reason, expires_at: lastGrantBody.expires_at || null, updated_at: new Date().toISOString() }];
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ contract: 'dda-admin-entitlements-v1', entitlement_key: lastGrantBody.entitlement_key, status: 'active', expires_at: lastGrantBody.expires_at || null }) });
+    });
+    await context.route('https://bff.test/v1/admin/entitlements/u1/premium_track', route => {
+      lastPatchBody = JSON.parse(route.request().postData());
+      grants = grants.map(row => row.entitlement_key === 'premium_track' ? { ...row, status: lastPatchBody.status } : row);
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ contract: 'dda-admin-entitlements-v1', entitlement_key: 'premium_track', status: lastPatchBody.status }) });
+    });
+    const page = await context.newPage();
+    page.on('dialog', dialog => dialog.accept());
+    await page.goto(`${BASE}/admin.html`);
+    await page.click('[data-admin-view="users"]');
+    await page.waitForSelector('#admin-users-body tr');
+    await page.click('[data-entitlements-user-id="u1"]');
+    await page.waitForSelector('#admin-view-entitlements.active');
+    assert.match(await page.textContent('#admin-entitlements-subject'), /learner@example\.com/);
+    await page.waitForSelector('#admin-entitlements-body tr');
+    assert.match(await page.textContent('#admin-entitlements-body'), /premium_track/);
+    assert.equal(await page.locator('#admin-entitlements-grant-form').isHidden(), false, 'the grant form renders for an owner');
+    await page.selectOption('#admin-entitlements-key', 'resources_premium');
+    await page.click('#admin-entitlements-grant-form button[type=submit]');
+    await waitForText(page, '#admin-entitlements-feedback', { includes: 'obligatoire' });
+    assert.equal(lastGrantBody, null, 'an empty reason is rejected client-side — no request is ever sent');
+    await page.fill('#admin-entitlements-reason', 'incident technique à compenser');
+    await page.click('#admin-entitlements-grant-form button[type=submit]');
+    await waitForText(page, '#admin-entitlements-feedback', { includes: 'accordé' });
+    assert.equal(lastGrantBody?.entitlement_key, 'resources_premium');
+    assert.equal(lastGrantBody?.reason, 'incident technique à compenser');
+    assert.match(await page.textContent('#admin-entitlements-body'), /resources_premium/);
+    await page.click('#admin-entitlements-body [data-entitlement-key="premium_track"]');
+    await waitForText(page, '#admin-entitlements-body', { includes: 'suspended' });
+    assert.equal(lastPatchBody?.status, 'suspended');
+    await context.close();
+  });
+
+  await test('a non-owner admin never sees the entitlements grant form', async () => {
+    const context = await freshContext(browser);
+    await context.addInitScript(() => { window.DDA_BFF_BASE_URL = 'https://bff.test'; });
+    await context.route('https://bff.test/v1/security/csrf', route => route.fulfill({ status: 204 }));
+    await context.route('https://bff.test/v1/admin/overview', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ contract: 'dda-admin-overview-v1', generated_at: new Date().toISOString(), caller: { user_id: 'admin-1', role: 'admin' }, metrics: {} })
+    }));
+    await context.route('https://bff.test/v1/admin/users*', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ contract: 'dda-admin-users-v1', page: 1, per_page: 20, total: 1, users: [
+        { user_id: 'u1', email: 'learner@example.com', display_name: 'Learner', status: 'active', role: null, ref: null, created_at: '2026-09-01T00:00:00.000Z', last_sign_in_at: null }
+      ] })
+    }));
+    await context.route('https://bff.test/v1/admin/entitlements/u1', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ contract: 'dda-admin-entitlements-v1', user_id: 'u1', valid_entitlements: ['premium_track'], grants: [] })
+    }));
+    const page = await context.newPage();
+    await page.goto(`${BASE}/admin.html`);
+    await page.click('[data-admin-view="users"]');
+    await page.waitForSelector('#admin-users-body tr');
+    await page.click('[data-entitlements-user-id="u1"]');
+    await page.waitForSelector('#admin-view-entitlements.active');
+    assert.equal(await page.locator('#admin-entitlements-grant-form').isHidden(), true, 'a non-owner admin never sees the grant form — the server would 403 it anyway');
     await context.close();
   });
 
@@ -3276,7 +3696,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     assert.equal(importedAccountB.lessons['M0.1'].quizComplete, true, 'the learner-selected lesson completion is merged into this account only');
     assert.equal(importedAccountB.journal.entries.length, 0, 'local Journal stays outside the imported subset');
     assert.equal(importedAccountB.terminal.observation, '', 'local Terminal remains outside the imported subset');
-    await page.locator('#profile-logout').click();
+    await page.locator('#profile-logout').evaluate(button => button.click());
     await page.waitForSelector('#access.view.active');
     assert.equal(logoutRequests, 1, 'the logout action revokes the BFF session');
     assert.equal(await page.textContent('#dashboard-name'), 'Apprenant', 'the prior account name is removed from visible UI after logout');

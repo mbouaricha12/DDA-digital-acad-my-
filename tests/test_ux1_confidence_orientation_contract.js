@@ -14,14 +14,14 @@ assert(academy.includes('id="topbar-profile-avatar">A</span>'), 'Le topbar doit 
 assert(!/\bRichard\b/.test(academy), 'Aucun prénom de démonstration ne doit rester dans Academy');
 assert(!/\bRichard\b/.test(app), 'Le runtime ne doit pas utiliser un fallback d’identité fictif');
 assert(academy.includes('Profil d’apprentissage'), 'Le profil doit être présenté comme une surface produit');
-// Commercial preparation / public polish mandate (2026-11-14): "Démonstration
-// pédagogique" was removed from Premium's public-facing labels as devaluing
-// jargon — the honesty it stood for is still asserted, just in plainer words.
-assert(academy.includes('pas un abonnement actif'), 'La limite Premium doit rester honnête sans jargon local');
-// Commercial positioning correction (2026-11-14): Premium is a real offer to
-// launch, not a future/preview feature — "Aperçu pédagogique" was retired in
-// favour of the real price, so Premium is never presented as devalued.
-assert(landing.includes('12 000 FCFA/mois'), 'La landing doit afficher le prix réel de Premium, pas une étiquette dévalorisante');
+// Keep the existing server-side entitlement guard; production payment status
+// is not advertised by the public copy in this UX consolidation.
+assert(academy.includes('Les droits Premium ne sont jamais accordés par un changement d’état local'), 'Les droits Premium restent contrôlés côté serveur, jamais par état local');
+// UX V1 consolidation: keep one 15,000 FCFA/month reference, clearly
+// indicative until production validation; do not announce an active payment.
+assert(landing.includes('15 000 FCFA/mois'), 'La landing doit afficher le prix de référence Premium');
+assert.match(landing, /tarif indicatif/i, 'Le prix Premium reste indicatif jusqu’à validation de production');
+assert(!landing.includes('12 000 FCFA'), 'L’ancienne référence publique à 12 000 FCFA est supprimée');
 assert(styles.includes('top:var(--banner-h,0px)'), 'Le shell ne doit pas réserver 29px à une bannière absente');
 assert(styles.includes('scroll-margin-top:calc(var(--banner-h,0px)'), 'Les ancres doivent utiliser la hauteur réelle du shell');
 console.log('RESULT: UX-1 confidence and orientation contract passed');

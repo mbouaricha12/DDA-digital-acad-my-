@@ -52,7 +52,7 @@
   const views = document.querySelectorAll('main .view');
   const navButtons = document.querySelectorAll('[data-admin-view]');
   const contextTitle = document.getElementById('admin-context-title');
-  const viewTitles = { overview: 'Aperçu', users: 'Utilisateurs', memberships: 'Abonnements', content: 'Contenu', resources: 'Ressources', progress: 'Progression' };
+  const viewTitles = { overview: 'Aperçu', users: 'Utilisateurs', memberships: 'Abonnements', content: 'Contenu', resources: 'Ressources', library: 'Bibliothèque', progress: 'Progression', entitlements: 'Entitlements' };
 
   function showAdminView(id) {
     views.forEach(view => view.classList.toggle('active', view.id === `admin-view-${id}`));
@@ -67,6 +67,7 @@
     if (id === 'memberships' && !membershipsState.loaded) loadMemberships(1);
     if (id === 'content' && !contentState.loaded) loadContent();
     if (id === 'resources' && !resourcesState.loaded) loadResources();
+    if (id === 'library') loadLibrary();
   }
 
   navButtons.forEach(button => button.addEventListener('click', () => {
@@ -271,13 +272,20 @@
         <td>${formatDate(user.created_at)}</td>
         <td>${formatDate(user.last_sign_in_at)}</td>
         <td><button class="text-action" type="button" data-progress-user-id="${escapeHtml(user.user_id)}" data-progress-email="${escapeHtml(user.email || user.user_id)}">Voir</button></td>
-      </tr>`).join('') || `<tr><td colspan="8">Aucun utilisateur.</td></tr>`;
+        <td><button class="text-action" type="button" data-entitlements-user-id="${escapeHtml(user.user_id)}" data-entitlements-email="${escapeHtml(user.email || user.user_id)}">Gérer</button></td>
+      </tr>`).join('') || `<tr><td colspan="9">Aucun utilisateur.</td></tr>`;
     body.querySelectorAll('.admin-role-select').forEach(select => select.addEventListener('change', onRoleChange));
     body.querySelectorAll('[data-progress-user-id]').forEach(button => button.addEventListener('click', () => {
       document.getElementById('admin-nav-progress').hidden = false;
       document.getElementById('admin-nav-progress-mobile').hidden = false;
       showAdminView('progress');
       loadProgress(button.dataset.progressUserId, button.dataset.progressEmail);
+    }));
+    body.querySelectorAll('[data-entitlements-user-id]').forEach(button => button.addEventListener('click', () => {
+      document.getElementById('admin-nav-entitlements').hidden = false;
+      document.getElementById('admin-nav-entitlements-mobile').hidden = false;
+      showAdminView('entitlements');
+      loadEntitlements(button.dataset.entitlementsUserId, button.dataset.entitlementsEmail);
     }));
     document.getElementById('admin-users-page-label').textContent = total != null ? `Page ${page} · ${total} au total` : `Page ${page}`;
     document.getElementById('admin-users-prev').disabled = page <= 1;
@@ -407,6 +415,128 @@
     }
   }
 
+  // ---------- Bibliothèque DDA (final pre-launch audit follow-up, 2026-11) ----------
+  // Real CRUD against bff/src/premium-resources-store.js's catalogue — not
+  // the read-only video mirror above. Reads are open to any admin; create/
+  // publish/unpublish/delete are owner-only, enforced server-side
+  // (bff/src/app.js's withAdmin + `role !== 'owner'` checks) — this UI just
+  // reflects that by hiding the form and action buttons for a non-owner.
+  const libraryState = { items: [] };
+  function libraryUploadErrorMessage(status, data) {
+    if (status === 413) return 'Fichier trop volumineux (4 Mo maximum).';
+    if (status === 415) return data?.message || 'Type de fichier non autorisé.';
+    if (status === 403) return 'Seul un owner peut importer un fichier.';
+    if (status === 404) return 'Ressource introuvable — recharge la page.';
+    return 'L’import du fichier a échoué.';
+  }
+  function renderLibraryRows() {
+    const search = document.getElementById('admin-library-search').value.trim().toLowerCase();
+    const accessFilter = document.getElementById('admin-library-filter-access').value;
+    const statusFilter = document.getElementById('admin-library-filter-status').value;
+    const filtered = libraryState.items.filter(item => {
+      if (accessFilter && item.membershipRequired !== accessFilter) return false;
+      if (statusFilter && item.status !== statusFilter) return false;
+      if (search && !`${item.name} ${item.category}`.toLowerCase().includes(search)) return false;
+      return true;
+    });
+    const body = document.getElementById('admin-library-body');
+    body.innerHTML = filtered.map(item => `
+      <tr>
+        <td>${escapeHtml(item.name)}</td>
+        <td>${escapeHtml(item.category)}</td>
+        <td><span class="admin-status-tag" data-status="${item.membershipRequired === 'premium' ? 'suspended' : 'active'}">${item.membershipRequired === 'premium' ? 'Premium' : 'Free'}</span></td>
+        <td>${item.file ? escapeHtml(item.file) : '<em>Aucun fichier</em>'}</td>
+        <td><span class="admin-status-tag" data-status="${item.status === 'published' ? 'active' : 'suspended'}">${item.status === 'published' ? 'Publiée' : 'Brouillon'}</span></td>
+        <td>${formatDate(item.updated_at)}</td>
+        <td>${callerRole === 'owner' ? `
+          <button class="text-action" type="button" data-library-replace="${escapeHtml(item.id)}">${item.file ? 'Remplacer le fichier' : 'Importer un fichier'}</button>
+          <button class="text-action" type="button" data-library-toggle="${escapeHtml(item.id)}" data-library-status="${escapeHtml(item.status)}">${item.status === 'published' ? 'Dépublier' : 'Publier'}</button>
+          <button class="text-action" type="button" data-library-delete="${escapeHtml(item.id)}">Supprimer</button>` : ''}</td>
+      </tr>`).join('') || `<tr><td colspan="7">${libraryState.items.length ? 'Aucune ressource ne correspond à ta recherche.' : 'Aucune ressource dans la bibliothèque pour le moment.'}</td></tr>`;
+    const replaceInput = document.getElementById('admin-library-replace-input');
+    body.querySelectorAll('[data-library-replace]').forEach(button => button.addEventListener('click', () => {
+      replaceInput.dataset.libraryReplaceTarget = button.dataset.libraryReplace;
+      replaceInput.click();
+    }));
+    body.querySelectorAll('[data-library-toggle]').forEach(button => button.addEventListener('click', async () => {
+      const nextStatus = button.dataset.libraryStatus === 'published' ? 'draft' : 'published';
+      setDataFeedback('admin-library-feedback', '');
+      const result = await window.DDABFF.updateAdminResource(button.dataset.libraryToggle, { status: nextStatus });
+      if (!result.enabled) return;
+      if (result.status === 200) { loadLibrary(); return; }
+      setDataFeedback('admin-library-feedback', result.status === 403 ? 'Seul un owner peut publier ou dépublier une ressource.' : 'La mise à jour a échoué.');
+    }));
+    body.querySelectorAll('[data-library-delete]').forEach(button => button.addEventListener('click', async () => {
+      if (!window.confirm('Supprimer définitivement cette ressource et son fichier ?')) return;
+      setDataFeedback('admin-library-feedback', '');
+      const result = await window.DDABFF.deleteAdminResource(button.dataset.libraryDelete);
+      if (!result.enabled) return;
+      if (result.status === 204) { loadLibrary(); return; }
+      setDataFeedback('admin-library-feedback', result.status === 403 ? 'Seul un owner peut supprimer une ressource.' : 'La suppression a échoué.');
+    }));
+  }
+  async function loadLibrary() {
+    setDataFeedback('admin-library-feedback', '');
+    document.getElementById('admin-library-create-form').hidden = callerRole !== 'owner';
+    let result;
+    try { result = await window.DDABFF.getAdminResources(); }
+    catch { setDataFeedback('admin-library-feedback', 'Bibliothèque indisponible pour le moment. Réessaie plus tard.'); return; }
+    if (result.status !== 200) { setDataFeedback('admin-library-feedback', apiDataError(result.status, 'Bibliothèque')); return; }
+    libraryState.items = result.data.items || [];
+    renderLibraryRows();
+  }
+  ['admin-library-search', 'admin-library-filter-access', 'admin-library-filter-status'].forEach(id => {
+    document.getElementById(id)?.addEventListener('input', renderLibraryRows);
+    document.getElementById(id)?.addEventListener('change', renderLibraryRows);
+  });
+  document.getElementById('admin-library-replace-input')?.addEventListener('change', async event => {
+    const file = event.target.files[0];
+    const resourceId = event.target.dataset.libraryReplaceTarget;
+    event.target.value = '';
+    if (!file || !resourceId) return;
+    setDataFeedback('admin-library-feedback', 'Import en cours…', 'status');
+    const result = await window.DDABFF.uploadAdminResourceFile(resourceId, file);
+    if (!result.enabled) return;
+    if (result.status === 200) { setDataFeedback('admin-library-feedback', ''); loadLibrary(); return; }
+    setDataFeedback('admin-library-feedback', libraryUploadErrorMessage(result.status, result.data));
+  });
+  document.getElementById('admin-library-create-form')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const fileInput = document.getElementById('admin-library-file');
+    const file = fileInput.files[0];
+    const payload = {
+      name: document.getElementById('admin-library-name').value.trim(),
+      description: document.getElementById('admin-library-description').value.trim(),
+      category: document.getElementById('admin-library-category').value.trim(),
+      level: document.getElementById('admin-library-level').value.trim(),
+      membershipRequired: document.getElementById('admin-library-membership').value,
+      type: document.getElementById('admin-library-type').value.trim() || 'pdf'
+    };
+    setDataFeedback('admin-library-feedback', '');
+    const result = await window.DDABFF.createAdminResource(payload);
+    if (!result.enabled) return;
+    if (result.status !== 200) {
+      const messages = { 400: `Champ invalide : ${result.data?.message || 'vérifie le formulaire.'}`, 403: 'Seul un owner peut ajouter une ressource.' };
+      setDataFeedback('admin-library-feedback', messages[result.status] || 'La création a échoué.');
+      return;
+    }
+    if (file) {
+      setDataFeedback('admin-library-feedback', 'Création réussie — import du fichier en cours…', 'status');
+      const uploadResult = await window.DDABFF.uploadAdminResourceFile(result.data.item.id, file);
+      if (uploadResult.enabled && uploadResult.status !== 200) {
+        setDataFeedback('admin-library-feedback', `Ressource créée en brouillon, mais ${libraryUploadErrorMessage(uploadResult.status, uploadResult.data)}`);
+        event.target.reset();
+        document.getElementById('admin-library-type').value = 'pdf';
+        loadLibrary();
+        return;
+      }
+    }
+    setDataFeedback('admin-library-feedback', '');
+    event.target.reset();
+    document.getElementById('admin-library-type').value = 'pdf';
+    loadLibrary();
+  });
+
   // ---------- Progression (one real learner at a time) ----------
   // Reads the exact same rows the learner's own GET /v1/progress exposes to
   // them (bff/src/app.js, dda-admin-progress-v1) — reached only from a
@@ -439,6 +569,105 @@
         <td>${formatDate(row.updatedAt)}</td>
       </tr>`).join('') || `<tr><td colspan="5">Aucune progression enregistrée pour ce compte.</td></tr>`;
   }
+
+  // ---------- Entitlements (owner-granted, additive to real Chariow membership) ----------
+  // GET/POST/PATCH /v1/admin/entitlements* (bff/src/app.js, entitlements-store.js):
+  // owner-only mutation, CSRF-protected, mandatory audit-logged "reason". The
+  // grant form only renders for an owner (mirrors roleCell's owner-gating),
+  // because the server would 403 any admin attempt anyway — same reasoning
+  // that already governs the role dropdown above.
+  const entitlementsState = { userId: null, email: null };
+  function entitlementStatusTag(status) {
+    return `<span class="admin-status-tag" data-status="${escapeHtml(status)}">${escapeHtml(status)}</span>`;
+  }
+  async function loadEntitlements(userId, email) {
+    entitlementsState.userId = userId;
+    entitlementsState.email = email;
+    document.getElementById('admin-entitlements-subject').textContent = `Entitlements de ${email}`;
+    setDataFeedback('admin-entitlements-feedback', '');
+    const body = document.getElementById('admin-entitlements-body');
+    body.innerHTML = '';
+    const form = document.getElementById('admin-entitlements-grant-form');
+    form.hidden = callerRole !== 'owner';
+    let result;
+    try {
+      result = await window.DDABFF.getAdminEntitlements(userId);
+    } catch {
+      setDataFeedback('admin-entitlements-feedback', 'Entitlements indisponibles pour le moment. Réessaie plus tard.');
+      return;
+    }
+    if (result.status !== 200) {
+      setDataFeedback('admin-entitlements-feedback', apiDataError(result.status, 'Entitlements'));
+      return;
+    }
+    renderEntitlementsBody(result.data.grants || []);
+  }
+  function renderEntitlementsBody(entitlements) {
+    const body = document.getElementById('admin-entitlements-body');
+    body.innerHTML = entitlements.map(row => `
+      <tr>
+        <td>${escapeHtml(row.entitlement_key)}</td>
+        <td>${entitlementStatusTag(row.status)}</td>
+        <td>${escapeHtml(row.granted_by) || '—'}</td>
+        <td>${escapeHtml(row.reason) || '—'}</td>
+        <td>${formatDate(row.expires_at)}</td>
+        <td>${formatDate(row.updated_at)}</td>
+        <td>${callerRole === 'owner' ? `<button class="text-action" type="button" data-entitlement-key="${escapeHtml(row.entitlement_key)}" data-entitlement-status="${escapeHtml(row.status)}">${row.status === 'active' ? 'Suspendre' : 'Réactiver'}</button>` : ''}</td>
+      </tr>`).join('') || `<tr><td colspan="7">Aucun entitlement accordé à la main pour ce compte.</td></tr>`;
+    body.querySelectorAll('[data-entitlement-key]').forEach(button => button.addEventListener('click', () => onEntitlementStatusToggle(button)));
+  }
+  async function onEntitlementStatusToggle(button) {
+    const key = button.dataset.entitlementKey;
+    const nextStatus = button.dataset.entitlementStatus === 'active' ? 'suspended' : 'active';
+    const email = entitlementsState.email;
+    const confirmMessage = nextStatus === 'suspended'
+      ? `Suspendre l'entitlement "${key}" pour ${email} ?`
+      : `Réactiver l'entitlement "${key}" pour ${email} ?`;
+    if (!window.confirm(confirmMessage)) return;
+    setDataFeedback('admin-entitlements-feedback', '');
+    const result = await window.DDABFF.setAdminEntitlementStatus(entitlementsState.userId, key, nextStatus);
+    if (!result.enabled) return;
+    if (result.status === 200) {
+      loadEntitlements(entitlementsState.userId, entitlementsState.email);
+      return;
+    }
+    const messages = {
+      403: 'Seul un owner peut modifier les entitlements.',
+      404: 'Entitlement introuvable pour ce compte.',
+      400: 'Statut invalide.'
+    };
+    setDataFeedback('admin-entitlements-feedback', messages[result.status] || 'La modification a échoué.');
+  }
+  document.getElementById('admin-entitlements-grant-form')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const key = document.getElementById('admin-entitlements-key').value;
+    const reason = document.getElementById('admin-entitlements-reason').value.trim();
+    const expiresAt = document.getElementById('admin-entitlements-expires').value || undefined;
+    const email = entitlementsState.email;
+    if (!reason) {
+      setDataFeedback('admin-entitlements-feedback', 'La raison est obligatoire — elle est tracée dans l’audit.');
+      return;
+    }
+    if (!window.confirm(`Accorder l'entitlement "${key}" à ${email} ?\nRaison : ${reason}`)) return;
+    setDataFeedback('admin-entitlements-feedback', '');
+    const result = await window.DDABFF.grantAdminEntitlement({ userId: entitlementsState.userId, entitlementKey: key, reason, expiresAt });
+    if (!result.enabled) return;
+    if (result.status === 200 || result.status === 201) {
+      document.getElementById('admin-entitlements-reason').value = '';
+      document.getElementById('admin-entitlements-expires').value = '';
+      // loadEntitlements() clears this feedback element as soon as it starts
+      // (same as every other load*() in this file) — await it first, then
+      // show the success message, or it is wiped before anyone sees it.
+      await loadEntitlements(entitlementsState.userId, entitlementsState.email);
+      setDataFeedback('admin-entitlements-feedback', `Entitlement "${key}" accordé.`, 'success');
+      return;
+    }
+    const messages = {
+      403: 'Seul un owner peut accorder un entitlement.',
+      400: 'Entitlement ou raison invalide.'
+    };
+    setDataFeedback('admin-entitlements-feedback', messages[result.status] || 'L’attribution a échoué.');
+  });
 
   // ---------- Logout ----------
   document.getElementById('admin-logout')?.addEventListener('click', async () => {
@@ -475,8 +704,14 @@
       showGate({ title: 'Back-office non configuré côté serveur.', description: 'Le magasin de rôles administrateur n’est pas configuré sur ce serveur.' });
       return;
     }
-    networkState.querySelector('span').textContent = `Connecté · ${result.data.caller.role}`;
-    callerRole = result.data.caller.role;
+    const caller = result.status === 200 ? result.data?.caller : null;
+    const roleAllowed = caller?.role === 'owner' || caller?.role === 'admin';
+    if (result.status !== 200 || !caller?.user_id || !roleAllowed) {
+      showGate({ title: 'Accès réservé aux administrateurs.', description: 'Le serveur n’a pas confirmé un rôle administrateur pour cette session.' });
+      return;
+    }
+    networkState.querySelector('span').textContent = `Connecté · ${caller.role}`;
+    callerRole = caller.role;
     renderMetrics(result.data.metrics);
     showAdminView('overview');
     // Best-effort display only: if /v1/me fails for any reason, the chip

@@ -11,12 +11,26 @@ function eventTime(value) {
   return Number.isFinite(time) ? time : null;
 }
 
+// Revenue & Activation (2026-11), Phase 2/3 — real gap found while building
+// the renewal/reactivation test matrix: this used to block EVERY transition
+// out of 'expired' or 'revoked' except another 'revoked' one. That is the
+// right call for 'revoked' (a chargeback/fraud revocation must require a
+// human to reinstate, never an automatic webhook — the existing
+// "revoked license must not reactivate" invariant below is unchanged), but
+// wrong for 'expired': a subscription naturally lapses at the end of a
+// billing period, and the learner paying again later (a genuine, newer
+// successful.sale — Chariow has no separate "renewal" event, see chariow.js)
+// must be allowed to restore access. Before this fix, once a membership hit
+// 'expired' it could never be reactivated by any webhook again — a real,
+// unjustified permanent loss of access for anyone whose renewal happened to
+// arrive after the account had already lapsed.
 function acceptsTransition(current, transition) {
   if (!current) return true;
   const incomingTime = eventTime(transition.occurredAt);
   const currentTime = eventTime(current.provider_event_at);
   if (incomingTime !== null && currentTime !== null && incomingTime <= currentTime) return false;
-  if (['expired', 'revoked'].includes(current.status) && transition.status !== 'revoked') return false;
+  if (current.status === 'revoked' && transition.status !== 'revoked') return false;
+  if (current.status === 'expired' && !['active', 'trial', 'revoked'].includes(transition.status)) return false;
   return true;
 }
 
@@ -114,6 +128,14 @@ class PostgrestBillingStore {
     const current = existingRows[0] || null;
     if (!acceptsTransition(current, transition)) return current;
     const active = transition.status === 'active';
+    // DDA Funnel Audit (2026-11): Chariow has no distinct renewal event — a
+    // genuine win-back (an expired membership reactivated by a newer
+    // successful.sale, see acceptsTransition above) posts the exact same
+    // 'successful.sale' as a brand-new first purchase. Without this flag,
+    // retention/renewal is literally unmeasurable: the two look identical in
+    // analytics. Attached to the RETURNED object only, never written to the
+    // row itself — dda_billing_memberships has no such column.
+    const isRenewal = active && current?.status === 'expired';
     const row = {
       user_id: transition.userReference,
       provider: 'chariow',
@@ -135,7 +157,9 @@ class PostgrestBillingStore {
       headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
       body: JSON.stringify(row)
     });
-    return rows[0] || null;
+    const result = rows[0] || null;
+    if (result) result.is_renewal = isRenewal;
+    return result;
   }
 
   async getForUser(userId) {

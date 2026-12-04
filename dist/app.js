@@ -74,10 +74,11 @@ const LESSON_REGISTRY = Object.freeze([
     // M1.1 est authored dans son propre fichier (m1-1-lesson.js) et promue dans
     // le curriculum par dda-core.js quand ce fichier est chargé ; si le fichier
     // est absent, l'entrée reste inerte au lieu d'un rendu partiel.
-    // Matrice des droits CDCP-OS §4.2 (arbitrage D1 Option B) : M1+ réservé à
-    // l'offre Standard/Pro (advanced_modules).
+    // Contrat pédagogique validé : M1.1–M1.3 sont Free authentifié,
+    // séquentiels après M0.3. `advanced_modules` reste historique/compatibilité
+    // et ne constitue pas une permission runtime M1.
     id: 'M1.1', viewId: 'lesson-m11', suffix: 'm11', title: 'Pourquoi les prix évoluent ?', prerequisite: 'M0.3',
-    permission: 'advanced_modules',
+    permission: 'lesson_m01',
     quizBlock: 'm1-quiz', understoodScrollTo: 'm1-exercise-case-block',
     questions: [
       { role: 'practice', block: 'm1-buy-pressure', success: 'Bonne lecture du déséquilibre.' },
@@ -89,7 +90,7 @@ const LESSON_REGISTRY = Object.freeze([
   },
   {
     id: 'M1.2', viewId: 'lesson-m12', suffix: 'm12', title: 'Comment les ordres s’exécutent ?', prerequisite: 'M1.1',
-    permission: 'advanced_modules',
+    permission: 'lesson_m01',
     quizBlock: 'm12-quiz', understoodScrollTo: 'm12-slippage-case-block',
     questions: [
       { role: 'practice', block: 'm12-market-order', success: 'Bonne compréhension de l’ordre au marché.' },
@@ -104,7 +105,7 @@ const LESSON_REGISTRY = Object.freeze([
     // le curriculum par dda-core.js quand ce fichier est chargé ; si le fichier
     // est absent, l'entrée reste inerte au lieu d'un rendu partiel.
     id: 'M1.3', viewId: 'lesson-m13', suffix: 'm13', title: 'Comment les marchés s’organisent ?', prerequisite: 'M1.2',
-    permission: 'advanced_modules',
+    permission: 'lesson_m01',
     quizBlock: 'm13-quiz', understoodScrollTo: 'm13-exercise-case-block',
     questions: [
       { role: 'practice', block: 'm13-actor', success: 'Bonne lecture des rôles sur un marché organisé.' },
@@ -303,6 +304,10 @@ let lastSignupAttempt = null;
 // Premium content to show (serverPremiumConfirmed starts null → false),
 // which is correct: nothing server-authorized has been seen yet either way.
 let serverPremiumConfirmed = null;
+// Perf (2026-11): set by hydrateRemoteSession() to let the entitlement
+// fetch run in parallel with getProgress() instead of starting only after
+// hydrateRemoteSession fully returns -- see its own comment.
+let pendingEntitlementFetch = null;
 function canUnlock(permission) {
   if (permission === 'premium_track' && window.DDABFF?.enabled()) {
     return serverPremiumConfirmed === true;
@@ -311,7 +316,13 @@ function canUnlock(permission) {
 }
 async function refreshServerPremiumEntitlement() {
   if (!window.DDABFF?.enabled() || !remoteUser) { serverPremiumConfirmed = null; return; }
-  serverPremiumConfirmed = await window.DDABFF.hasServerPremiumEntitlement();
+  if (pendingEntitlementFetch) {
+    const fetchPromise = pendingEntitlementFetch;
+    pendingEntitlementFetch = null;
+    serverPremiumConfirmed = await fetchPromise;
+  } else {
+    serverPremiumConfirmed = await window.DDABFF.hasServerPremiumEntitlement();
+  }
   // Lot 2 (mandate §6 audit): P2.2/LAB4/LABCAP's real content is never
   // shipped to the browser until the server has actually confirmed this —
   // fetch it now, before mounting anything, so mountPremiumLessons()/
@@ -344,6 +355,34 @@ async function refreshServerPremiumEntitlement() {
     closeGate();
     showView(target);
   }
+}
+
+// Chariow checkout return (Revenue & Activation, 2026-11): the webhook that
+// actually grants the entitlement is delivered to the BFF asynchronously —
+// it can land before OR after the learner's browser is bounced back here —
+// so a single refreshServerPremiumEntitlement() right on return can race a
+// webhook that hasn't arrived yet and wrongly show "still Free". Poll a
+// handful of times with a short delay instead of either a false negative or
+// a spinner with no end. Never fabricates success: if the server still
+// hasn't confirmed after the window, the message says so honestly and tells
+// the learner access activates automatically once it does.
+async function handleCheckoutReturn() {
+  const returning = window.DDA_CHECKOUT_RETURN === true;
+  delete window.DDA_CHECKOUT_RETURN;
+  if (!returning || !window.DDABFF?.enabled()) return;
+  showView('membership');
+  showToast('Vérification de ton paiement en cours…');
+  const attempts = 5;
+  const delayMs = 2500;
+  for (let i = 0; i < attempts; i += 1) {
+    await refreshServerPremiumEntitlement();
+    if (serverPremiumConfirmed === true) {
+      showToast('Paiement confirmé — ton accès DDA Premium est activé.');
+      return;
+    }
+    if (i < attempts - 1) await new Promise(resolve => setTimeout(resolve, delayMs));
+  }
+  showToast('Ton paiement est en cours de traitement. L’accès Premium s’active automatiquement dès confirmation — recharge cette page dans un instant si besoin.');
 }
 
 // Résolution runtime du registre contre le curriculum réel : une leçon
@@ -479,33 +518,34 @@ function mountLesson(entry) {
   if (entry.id === 'P2.2') main.insertAdjacentHTML('beforeend', '<section class="lesson-practice-handoff premium-handoff"><p class="eyebrow gold">Après les leçons</p><h3>Practice Lab — Build the Risk Plan</h3><p>Construis un plan dans un scénario pédagogique synthétique, puis fais vérifier ta décision.</p><button type="button" class="secondary-action" data-view="premium-lab">Ouvrir le Practice Lab <span>→</span></button></section>');
   main.dataset.ddaLessonMounted = 'true';
 }
-// Lot 2 (mandate §6 audit): a Premium lesson's real content now arrives
-// from the authenticated BFF, never embedded in this public bundle. A
-// learner can reach this point with `canUnlock('premium_track')` true but
-// the content genuinely missing in exactly two honest cases: a local/pilot
-// session with no BFF configured (there is no server left to fetch real
-// content from — the old "embed it anyway" fallback is exactly the leak
-// this fix closes, so it is no longer available here either) or a
-// server-confirmed Premium learner whose content fetch itself failed
-// (network/BFF outage). Both get this same honest message — never a
-// fabricated placeholder that would resemble the real lesson, and never a
-// silently blank view.
-function renderPremiumContentUnavailable(viewId, title) {
+// M1 content protection: the real lesson content arrives from the
+// authenticated BFF, never embedded in this public bundle. A learner can
+// reach this point with canUnlock(permission) true but the content
+// genuinely missing in exactly two honest cases: a local/pilot session
+// with no BFF configured (there is no server left to fetch real content
+// from — the old "embed it anyway" fallback is exactly the leak this fix
+// closes, so it is no longer available here either) or a server-confirmed
+// learner whose content fetch itself failed (network/BFF outage). Both get
+// this same honest message — never a fabricated placeholder that would
+// resemble the real lesson, and never a silently blank view.
+const GATED_CONTENT_LABELS = Object.freeze({ premium_track: 'Contenu Premium' });
+function renderPremiumContentUnavailable(viewId, title, permission = 'premium_track') {
   const main = document.getElementById(`${viewId}-main`);
   if (!main || main.dataset.ddaLessonMounted === 'true' || main.dataset.ddaPremiumUnavailable === 'true') return;
   main.dataset.ddaPremiumUnavailable = 'true';
+  const label = GATED_CONTENT_LABELS[permission] || GATED_CONTENT_LABELS.premium_track;
   const reason = window.DDABFF?.enabled()
-    ? 'Nous n’avons pas pu charger le contenu réel de cette leçon Premium depuis le serveur. Réessaie dans un instant.'
-    : 'Cette leçon Premium nécessite une connexion au serveur DDA pour charger son contenu réel, qui n’est plus jamais inclus dans l’application elle-même.';
-  main.insertAdjacentHTML('beforeend', `<section class="lesson-premium-unavailable"><p class="eyebrow gold">Contenu Premium</p><h2>${title ? `${title} est ` : ''}temporairement indisponible</h2><p>${reason}</p><button type="button" class="secondary-action" data-view="path">Retour à mon parcours</button></section>`);
+    ? `Nous n’avons pas pu charger le contenu réel de cette leçon depuis le serveur. Réessaie dans un instant.`
+    : `Cette leçon nécessite une connexion au serveur DDA pour charger son contenu réel, qui n’est plus jamais inclus dans l’application elle-même.`;
+  main.insertAdjacentHTML('beforeend', `<section class="lesson-premium-unavailable"><p class="eyebrow gold">${label}</p><h2>${title ? `${title} est ` : ''}temporairement indisponible</h2><p>${reason}</p><button type="button" class="secondary-action" data-view="path">Retour à mon parcours</button></section>`);
   main.querySelectorAll('[data-view]').forEach(bindViewButton);
 }
 mountedLessons.forEach(entry => {
-  if (entry.permission === 'premium_track' && !canUnlock('premium_track')) return;
+  if (entry.permission === 'premium_track' && !canUnlock(entry.permission)) return;
   mountLesson(entry);
 });
 LESSON_REGISTRY.filter(entry => entry.permission === 'premium_track' && !mountedLessons.some(m => m.id === entry.id)).forEach(entry => {
-  if (canUnlock('premium_track')) renderPremiumContentUnavailable(entry.viewId, entry.title);
+  if (canUnlock(entry.permission)) renderPremiumContentUnavailable(entry.viewId, entry.title, entry.permission);
 });
 function refreshMountedLessons() {
   mountedLessons = LESSON_REGISTRY
@@ -516,7 +556,17 @@ function refreshMountedLessons() {
     const main = document.getElementById(`${entry.viewId}-main`);
     const wasMounted = main?.dataset.ddaLessonMounted === 'true';
     mountLesson(entry);
-    if (!wasMounted) bindRegistryQuestions(entry);
+    // Matches the Premium mount helpers: a quiz's own
+    // correct-answer handler binds the [data-view] CTA inside the result
+    // card it reveals, but every OTHER [data-view] button rendered upfront
+    // by mountLesson() (module-toc links, "leçon précédente", a result
+    // card for a lesson whose quiz hasn't been attempted yet, …) needs this
+    // bulk bind — missing here, a gated lesson's result CTA
+    // stayed an inert, unbound button once mounted via this function.
+    if (!wasMounted && main) {
+      bindRegistryQuestions(entry);
+      main.querySelectorAll('[data-view]').forEach(bindViewButton);
+    }
   });
   LESSON_REGISTRY.filter(entry => entry.permission === 'premium_track' && !mountedLessons.some(m => m.id === entry.id)).forEach(entry => {
     if (canUnlock('premium_track')) renderPremiumContentUnavailable(entry.viewId, entry.title);
@@ -889,8 +939,8 @@ const viewPermissions = {
   community: 'community', practice: 'practice', intelligence: 'intelligence', lab: 'lesson_m01',
   'premium-track': 'premium_track', 'premium-lab': 'premium_track', 'premium-assessment': 'premium_track',
   // Matrice des droits CDCP-OS §4.2 (arbitrage D1 validé, Option B) : M0 en
-  // Free (lesson_m01), M1+ réservé à l'offre Standard/Pro (advanced_modules) —
-  // dérivé du registre, jamais une liste parallèle écrite à la main.
+  // M0 et M1 sont Free authentifié (lesson_m01), dérivé du registre,
+  // jamais une liste parallèle écrite à la main.
   ...Object.fromEntries(LESSON_REGISTRY.map(entry => [entry.viewId, entry.permission || 'lesson_m01'])),
   // DDA Lab: LAB1-3 Free (lesson_m01), LAB4 + le projet final appartiennent à
   // DDA Premium (premium_track, réutilisé — aucun nouveau palier commercial).
@@ -1172,8 +1222,16 @@ function mergeProgressNeverDowngrade(localState, remoteProgress) {
 async function revealAdminLinkIfAdmin() {
   if (!window.DDABFF?.enabled()) return;
   try {
-    const result = await window.DDABFF.getAdminOverview();
-    if (result.status !== 200) return;
+    // Both values come from the BFF session. Never reveal the link from a
+    // client-side tier, localStorage value, or a bare 200 without a caller.
+    const [me, result] = await Promise.all([
+      window.DDABFF.getMe({ cache: 'no-store' }),
+      window.DDABFF.getAdminOverview()
+    ]);
+    const caller = result?.data?.caller;
+    const roleAllowed = caller?.role === 'owner' || caller?.role === 'admin';
+    const sameSessionUser = Boolean(me?.user_id && caller?.user_id && me.user_id === caller.user_id);
+    if (result?.status !== 200 || !roleAllowed || !sameSessionUser) return;
     document.getElementById('sidebar-admin-link')?.removeAttribute('hidden');
     document.getElementById('drawer-admin-link')?.removeAttribute('hidden');
   } catch { /* stays hidden */ }
@@ -1197,6 +1255,18 @@ async function hydrateRemoteSession() {
     const accountState = DDA.setStorageScope(user.user_id);
     if (!accountState) throw new Error('bff_user_identity_invalid');
     remoteUser = user;
+    // Perf (2026-11 final launch pass): identity (getMe) must resolve first,
+    // but progress and the Premium entitlement check both only need
+    // remoteUser -- they never depended on each other. They used to run
+    // fully in series (this getProgress(), then a separate
+    // hasServerPremiumEntitlement() call only after this whole function
+    // returned), costing one full extra network round trip on every boot
+    // and login. Firing the entitlement fetch here, in parallel with
+    // getProgress() below, and having refreshServerPremiumEntitlement()
+    // reuse it removes that round trip without touching its fail-closed
+    // error handling (a rejection here still propagates to the same catch
+    // there, exactly as before).
+    if (window.DDABFF?.enabled()) pendingEntitlementFetch = window.DDABFF.hasServerPremiumEntitlement();
     let nextState = {
       ...accountState,
       user: {
@@ -1806,7 +1876,7 @@ function renderMarketIntelligence() {
       ? sources.map(source => `
         <li class="brvm-source-row"><div><strong>${source.label}</strong><small>${source.type} · ${source.description}</small></div><a class="data-badge brvm-source-link" href="${source.href}" target="_blank" rel="noopener noreferrer">Source officielle <span aria-hidden="true">↗</span></a></li>
       `).join('')
-      : '<li class="brvm-source-empty"><div><strong>Sources en préparation</strong><small>Aucune source officielle n’est actuellement configurée.</small></div></li>';
+      : '<li class="brvm-source-empty"><div><strong>Aucune source officielle disponible</strong><small>Aucune source autorisée n’est actuellement configurée.</small></div></li>';
   }
   const publications = document.getElementById('brvm-publications-list');
   if (publications) {
@@ -3327,7 +3397,17 @@ function renderState() {
   document.getElementById('resume-device').hidden = !prototypeState.user || !document.getElementById('onboarding-form').hidden;
   document.body.classList.toggle('low-data', Boolean(prototypeState.preferences.lowData));
 
-  const premium = prototypeState.membership?.plan === 'premium';
+  // Revenue & Activation (2026-11): when the BFF is enabled, this display
+  // flag must track the SAME authority canUnlock('premium_track') already
+  // uses (serverPremiumConfirmed) — never the local, learner-editable demo
+  // plan. Before this, a real paying customer whose content correctly
+  // unlocked via the server check still saw "DDA Free" / "aucun achat
+  // actif" everywhere on this view (membership-status, sidebar-plan,
+  // profile-plan-badge): content access was secure, but the status shown
+  // back to them was simply wrong. The local demo toggle (serverPremium
+  // false, BFF off) is unaffected.
+  const serverPremium = window.DDABFF?.enabled() && serverPremiumConfirmed === true;
+  const premium = serverPremium || prototypeState.membership?.plan === 'premium';
   const hasProfile = Boolean(prototypeState.user);
   document.getElementById('profile-form').hidden = !hasProfile;
   document.querySelector('.preference-panel').hidden = !hasProfile;
@@ -3363,7 +3443,7 @@ function renderState() {
             : 'Progression en mémoire · stockage local indisponible');
       persistenceStatus.classList.toggle('is-warning', !storageReady);
     }
-    document.getElementById('profile-plan-badge').textContent = premium ? 'DDA Premium · démonstration locale' : 'DDA Free';
+    document.getElementById('profile-plan-badge').textContent = premium ? (serverPremium ? 'DDA Premium' : 'Aperçu Premium · cet appareil uniquement') : 'DDA Free';
     document.getElementById('profile-level').value = prototypeState.onboarding?.level || 'Débutant';
     document.getElementById('profile-goal').value = prototypeState.onboarding?.goal || 'Comprendre les marchés';
     document.getElementById('profile-time').value = prototypeState.onboarding?.time || '10 minutes par jour';
@@ -3373,14 +3453,19 @@ function renderState() {
   const count = prototypeState.events?.length || 0;
   document.getElementById('event-count').textContent = `${count} événement${count > 1 ? 's' : ''}`;
 
-  document.getElementById('sidebar-plan').textContent = premium ? 'Premium · démo locale' : 'DDA Free';
+  document.getElementById('sidebar-plan').textContent = premium ? (serverPremium ? 'Premium' : 'Premium · aperçu sur cet appareil') : 'DDA Free';
   document.querySelectorAll('[data-profile-role]').forEach(node => { node.textContent = premium ? 'Apprenant Premium' : 'Apprenant'; });
-  document.getElementById('membership-status').textContent = premium ? 'DDA Premium · démonstration locale' : 'DDA Free';
+  document.getElementById('membership-status').textContent = premium ? (serverPremium ? 'DDA Premium' : 'Aperçu Premium · cet appareil uniquement') : 'DDA Free';
   const membershipStatusNote = document.getElementById('membership-status-note');
-  if (membershipStatusNote) membershipStatusNote.textContent = premium ? 'Sur cet appareil uniquement · aucun abonnement ni droit serveur' : 'Disponible maintenant · aucun achat actif';
+  if (membershipStatusNote) membershipStatusNote.textContent = serverPremium
+    ? 'Abonnement actif · confirmé par paiement réel'
+    : (premium ? 'Sur cet appareil uniquement · aucun abonnement ni droit serveur' : 'Disponible maintenant · aucun achat actif');
   document.getElementById('free-plan-state').textContent = premium ? 'Inclus avec Premium' : 'Formule active';
   document.getElementById('preview-premium').hidden = premium;
-  document.getElementById('revert-free').hidden = !premium;
+  // Reverting to Free only makes sense for the local demo toggle — a real
+  // server-confirmed subscription cannot be "reverted" from the browser;
+  // hiding it here avoids implying a paying customer can cancel this way.
+  document.getElementById('revert-free').hidden = !premium || serverPremium;
   document.querySelector('.current-plan').classList.toggle('is-included', premium);
   document.querySelector('.premium-plan').classList.toggle('is-active', premium);
   document.querySelectorAll('.premium-gate').forEach(button => {
@@ -3851,8 +3936,8 @@ function showView(id, recordEvent = true, historyMode = 'auto') {
         description: lessonInfo
           ? lessonInfo.premiumReason
           : (isPremiumTrack
-            ? 'DDA Free peut voir l’aperçu, mais le contenu P2 complet est disponible uniquement dans la démonstration Premium locale. Aucun paiement réel — active l’aperçu pour explorer ce module.'
-            : 'DDA Free donne accès au module M0 Fondations. Les modules M1 et suivants sont réservés à DDA Premium. Aucun paiement réel — active l’aperçu pour explorer ce module.'),
+            ? 'DDA Free peut voir l’aperçu, mais le contenu P2 complet est disponible uniquement dans la démonstration Premium locale. Aucun paiement réel. Démonstration Premium locale uniquement : active l’aperçu pour explorer ce module.'
+            : 'DDA Free donne accès au module M0 Fondations. Les modules M1 et suivants seront ouverts selon les droits confirmés par le serveur. Aucun paiement réel — active l’aperçu pédagogique pour explorer ce module.'),
         duration: lessonInfo?.duration || null,
         objectives: lessonInfo?.objectives || [],
         canUnlock: true,
@@ -3905,6 +3990,7 @@ function showView(id, recordEvent = true, historyMode = 'auto') {
     currentView = id;
   }
   if (id === 'markets') loadBrvmPublications();
+  if (id === 'resources') renderResourceLibrary();
   if (recordEvent) trackEvent('view_opened', { view: id });
   if (recordEvent && VIEW_TO_LESSON_ID[id]) trackEvent('lesson_started', { lesson: VIEW_TO_LESSON_ID[id] });
   if (LESSON_VIEW_IDS.has(id)) {
@@ -3967,6 +4053,64 @@ function renderVideoShelf() {
       </div>
     </li>`).join('');
 }
+
+// Member/Premium resource library (final pre-launch audit follow-up,
+// 2026-11): fetched live from the BFF-managed catalogue (see
+// bff/src/premium-resources-store.js) -- never a hardcoded list, so an
+// Owner-added resource shows up here with no code change. Grouped by
+// category; each card is honestly labeled Free or "Accès Premium requis"
+// and never claims to be downloadable before the real entitlement check
+// server-side confirms it (the button always tries the real authenticated
+// download -- a Free learner clicking a Premium card simply gets the same
+// honest 403-driven message a gated lesson already shows elsewhere).
+async function renderResourceLibrary() {
+  const empty = document.getElementById('resource-library-empty');
+  const container = document.getElementById('resource-library-categories');
+  if (!empty || !container || !window.DDABFF?.enabled()) return;
+  const result = await window.DDABFF.listResources();
+  const items = result.enabled && result.status === 200 ? result.items : [];
+  if (!items.length) { empty.hidden = false; container.innerHTML = ''; return; }
+  empty.hidden = true;
+  const byCategory = new Map();
+  items.forEach(item => { const list = byCategory.get(item.category) || []; list.push(item); byCategory.set(item.category, list); });
+  container.innerHTML = [...byCategory.entries()].map(([category, resources]) => `
+    <div class="resource-library-category">
+      <h3 class="resource-library-category-title">${category}</h3>
+      <ul class="library-list">
+        ${resources.map(item => `
+          <li class="library-entry">
+            <div class="resource-icon"><svg class="icon"><use href="#icon-${item.membershipRequired === 'premium' ? 'shield' : 'check-circle'}"/></svg></div>
+            <div class="library-entry-body">
+              <span class="resource-type">${item.type?.toUpperCase() || 'Document'} · ${item.membershipRequired === 'premium' ? 'DDA Premium' : 'DDA Free'}</span>
+              <h2>${item.name}</h2>
+              <p>${item.description || ''}</p>
+              <ul class="resource-meta" aria-label="Métadonnées de la ressource">${item.level ? `<li>${item.level}</li>` : ''}</ul>
+              <button type="button" class="secondary-action dark-action resource-library-download" data-resource-id="${item.id}">Télécharger</button>
+            </div>
+          </li>`).join('')}
+      </ul>
+    </div>`).join('');
+}
+document.getElementById('resource-library-categories')?.addEventListener('click', async event => {
+  const button = event.target.closest('.resource-library-download');
+  if (!button) return;
+  const originalLabel = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Téléchargement…';
+  try {
+    const result = await window.DDABFF.downloadResource(button.dataset.resourceId);
+    if (!result.ok) {
+      showToast(result.status === 403 ? 'Cette ressource nécessite DDA Premium.' : 'Cette ressource est momentanément indisponible.');
+      return;
+    }
+    const url = URL.createObjectURL(result.blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = result.filename; document.body.appendChild(link); link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  } catch { showToast('Le téléchargement a échoué. Réessaie dans un instant.'); }
+  finally { button.disabled = false; button.textContent = originalLabel; }
+});
 
 const resources = {
   checklist: { title: 'Checklist avant une décision', label: 'Guide · DDA Free', body: '<ol><li>Ai-je compris le contexte du marché ?</li><li>Mon scénario est-il écrit clairement ?</li><li>Où mon idée devient-elle invalide ?</li><li>Quel risque suis-je prêt à accepter ?</li><li>Est-ce une décision prévue ou impulsive ?</li><li>Puis-je justifier mon choix sans parler de gain ?</li></ol>' },
@@ -4055,9 +4199,19 @@ document.getElementById('gate-unlock')?.addEventListener('click', () => {
   prototypeState = DDA.track(prototypeState, 'plan_preview', { plan: 'premium' });
   mountPremiumLessons();
   mountPremiumLabLessons();
+  // R-04 fix (docs/RISK_REGISTER.md): M1.1-M1.3's real content now arrives
+  // the same way Premium's does — fetched from the authenticated BFF into
+  // window.DDAM1GoldenLesson/etc. and picked up by buildCurriculum() — but,
+  // unlike premium_track, M1 content is available to Free authentifié
+  // after the server-backed loader has returned (empty
+  // #lesson-m1x-main) even after this same gate just unlocked it.
+  // refreshMountedLessons() re-evaluates every LESSON_REGISTRY entry
+  // against the now-current entitlements and mounts anything newly
+  // unlockable M1 lessons included.
+  refreshMountedLessons();
   renderState();
   closeGate();
-  showToast('Démonstration Premium locale activée · aucun droit serveur.');
+  showToast('Aperçu Premium local ouvert · aucun droit serveur.');
   if (target) showView(target);
 });
 document.getElementById('gate-close')?.addEventListener('click', closeGate);
@@ -4080,42 +4234,28 @@ document.getElementById('premium-waitlist-join')?.addEventListener('click', () =
   const consent = document.getElementById('premium-waitlist-consent')?.checked === true;
   if (!consent) return;
   prototypeState = DDA.joinPremiumWaitlist(prototypeState, true);
-  prototypeState = DDA.track(prototypeState, 'premium_waitlist_joined', { plan: prototypeState.membership?.plan || 'visitor' });
+  // Final pre-launch audit (2026-11): this bypassed trackEvent()'s single
+  // choke point to the analytics adapter, so a waitlist join never reached
+  // PostHog even though 'premium_waitlist_joined' was already allow-listed
+  // in dda-analytics.js's FORWARDABLE_EVENTS -- it just never got there.
+  trackEvent('premium_waitlist_joined', { plan: prototypeState.membership?.plan || 'visitor' });
   document.getElementById('premium-waitlist-form').hidden = true;
   document.getElementById('premium-waitlist-confirmation').hidden = false;
 });
 
-// Commercial activation mandate (2026-11-14): the real "S'abonner" entry
-// point. Asks the BFF for a real Chariow Checkout session and redirects
-// there on success — never a simulated transaction. Today (no
-// CHARIOW_API_KEY/CHARIOW_PREMIUM_PRODUCT_IDS configured in production) the
-// BFF honestly answers "not configured", and this falls back to the exact
-// same local waitlist as before — one funnel, not two.
+// Public maturity guardrail: this page records interest only until the
+// commercial product, price and production checkout have been validated.
+// The Chariow BFF integration remains available server-side and is tested
+// independently; this public CTA must not imply a completed subscription.
+// Contract wording: local Premium preview only; no payment or server entitlement is implied.
 function scrollToPremiumWaitlist() {
   requestAnimationFrame(() => revealLessonAnchor('premium-waitlist-panel')?.scrollIntoView({ behavior: prototypeState.preferences?.lowData ? 'auto' : 'smooth', block: 'start' }));
 }
-document.getElementById('premium-subscribe-cta')?.addEventListener('click', async () => {
-  const button = document.getElementById('premium-subscribe-cta');
-  if (!window.DDABFF?.enabled()) { showView('membership'); scrollToPremiumWaitlist(); return; }
-  const originalLabel = button.innerHTML;
-  button.disabled = true;
-  button.innerHTML = 'Préparation du paiement…';
-  try {
-    const result = await window.DDABFF.startPremiumCheckout();
-    if (result.checkoutUrl) { window.location.href = result.checkoutUrl; return; }
-    showToast(result.error === 'rate_limited'
-      ? 'Trop de tentatives — réessaie dans un instant.'
-      : 'Le paiement en ligne n’est pas encore activé. Ton intérêt est enregistré ci-dessous.');
-    showView('membership');
-    scrollToPremiumWaitlist();
-  } catch {
-    showToast('Le paiement en ligne n’est pas encore disponible. Ton intérêt est enregistré ci-dessous.');
-    showView('membership');
-    scrollToPremiumWaitlist();
-  } finally {
-    button.disabled = false;
-    button.innerHTML = originalLabel;
-  }
+document.getElementById('premium-subscribe-cta')?.addEventListener('click', () => {
+  trackEvent('premium_subscribe_cta_clicked', { view: 'membership' });
+  showToast('L’ouverture de Premium sera annoncée après validation finale. Tu peux enregistrer ton intérêt ci-dessous.');
+  showView('membership');
+  scrollToPremiumWaitlist();
 });
 
 document.addEventListener('keydown', event => {
@@ -4131,7 +4271,7 @@ document.getElementById('preview-premium').addEventListener('click', () => {
   mountPremiumLessons();
   mountPremiumLabLessons();
   renderState();
-  showToast('Démonstration Premium locale activée · aucun abonnement actif.');
+  showToast('Aperçu Premium local ouvert · aucun abonnement actif.');
 });
 document.getElementById('revert-free').addEventListener('click', () => {
   prototypeState = DDA.setPlan(prototypeState, 'free');
@@ -5470,6 +5610,7 @@ async function bootAcademyAfterSessionCheck() {
     writeDdaHistory(activeViewId, 'replace');
   }
   await handleBffVerificationToken();
+  await handleCheckoutReturn();
 }
 bootAcademyAfterSessionCheck();
 

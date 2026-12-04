@@ -6,10 +6,15 @@ const { generateCodeVerifier, computeCodeChallenge } = require('./pkce');
 const { executeIdempotentMutation, validateClientMutationId } = require('./idempotency');
 const { checkAuthRateLimit } = require('./rate-limiter');
 const { VALID_ROLES: VALID_ADMIN_ROLES, CONTROL_PLANE_ROLES } = require('./admin-roles-store');
+const { VALID_ENTITLEMENTS } = require('./entitlements-store');
 const { validateAskRequest } = require('./ai-assistant');
 const { PREMIUM_CONTENT, FREE_PREVIEW_IDS } = require('./premium-content');
+const { M1_CONTENT } = require('./m1-content');
 const { chariowConfigFromEnv, createChariowCheckout } = require('./chariow');
 const { marketDataConfigFromEnv, fetchMarketQuotes } = require('./market-data');
+const { analyticsConfigFromEnv } = require('./analytics');
+const { MemoryResourcesStore } = require('./premium-resources-store');
+const { MemoryFileStorage, validateUpload } = require('./resources-storage');
 
 const SESSION_COOKIE = '__Host-dda_session';
 const CSRF_COOKIE = '__Host-dda_csrf';
@@ -62,7 +67,9 @@ function configFromEnv(env = process.env) {
     // round trip through Supabase and Google, never an e-mail inbox check —
     // a few minutes is deliberately generous for a slow consent screen
     // without leaving it valid any longer than that single hop needs.
-    oauthVerifierTtlMs: Number(env.OAUTH_VERIFIER_TTL_MS || 10 * 60 * 1000)
+    oauthVerifierTtlMs: Number(env.OAUTH_VERIFIER_TTL_MS || 10 * 60 * 1000),
+    readinessCacheMs: Number(env.READINESS_CACHE_MS || 5000),
+    readinessTimeoutMs: Number(env.READINESS_TIMEOUT_MS || 1000)
   };
 }
 
@@ -77,6 +84,9 @@ function validateRuntimeConfig(config, env = process.env) {
   }
   if (!Number.isFinite(config.recoveryVerifierTtlMs) || config.recoveryVerifierTtlMs <= 0 || !Number.isFinite(config.signupVerifierTtlMs) || config.signupVerifierTtlMs <= 0 || !Number.isFinite(config.oauthVerifierTtlMs) || config.oauthVerifierTtlMs <= 0) {
     issues.push('PKCE verifier TTLs (PASSWORD_RECOVERY_VERIFIER_TTL_MS, SIGNUP_VERIFIER_TTL_MS, OAUTH_VERIFIER_TTL_MS) must be positive');
+  }
+  if (!Number.isFinite(config.readinessCacheMs) || config.readinessCacheMs < 0 || !Number.isFinite(config.readinessTimeoutMs) || config.readinessTimeoutMs <= 0) {
+    issues.push('Readiness cache/timeout values must be valid (READINESS_CACHE_MS >= 0, READINESS_TIMEOUT_MS > 0)');
   }
   if (!config.secureCookies) issues.push('BFF_COOKIE_SECURE must be true for __Host- cookies');
   if (Buffer.from(String(config.sessionEncryptionKey || ''), 'base64url').length !== 32) issues.push('SESSION_ENCRYPTION_KEY must decode to exactly 32 bytes');
@@ -258,6 +268,23 @@ async function readJson(req, maxBytes = 64 * 1024) {
   return body;
 }
 
+// Raw binary body reader for file uploads (final pre-launch audit
+// follow-up, 2026-11) -- mirrors readJson's streaming-abort-on-overflow
+// shape exactly, but returns the bytes untouched instead of parsing JSON.
+// Aborting the moment the limit is crossed (rather than buffering the
+// whole request first) means an oversized upload never fully lands in
+// memory before being rejected.
+async function readRawBody(req, maxBytes) {
+  let total = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    total += chunk.length;
+    if (total > maxBytes) throw Object.assign(new Error('payload too large'), { status: 413, code: 'file_too_large' });
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
 function cookieHeaders(config, sessionToken, csrfToken, clear = false) {
   const base = { secure: config.secureCookies, sameSite: 'None', path: '/' };
   if (clear) return [
@@ -376,7 +403,7 @@ function parsePageParams(url, { maxPerPage = 200 } = {}) {
   return { page, perPage };
 }
 
-function createBff({ config = configFromEnv(), auth, sessions, entitlements = null, billingStore = null, businessStore, brvmPublicationStore = null, mutationStore = null, adminRoles = null, accessAudit = null, rateLimiter = null, progressStore = null, aiAssistant = null, chariowConfig = chariowConfigFromEnv(), marketDataConfig = marketDataConfigFromEnv(), communityStore = null, clock = () => new Date(), logger = () => {} }) {
+function createBff({ config = configFromEnv(), auth, sessions, entitlements = null, billingStore = null, businessStore, brvmPublicationStore = null, mutationStore = null, adminRoles = null, accessAudit = null, rateLimiter = null, progressStore = null, entitlementsStore = null, aiAssistant = null, chariowConfig = chariowConfigFromEnv(), marketDataConfig = marketDataConfigFromEnv(), communityStore = null, premiumResourcesStore = new MemoryResourcesStore(), resourceFileStorage = new MemoryFileStorage(), resourceUploadMaxBytes = 4 * 1024 * 1024, readiness = null, clock = () => new Date(), logger = () => {} }) {
   if (!auth || !sessions) throw new Error('auth and sessions adapters are required');
   let marketQuotesCache = null;
   businessStore = businessStore || {
@@ -390,19 +417,57 @@ function createBff({ config = configFromEnv(), auth, sessions, entitlements = nu
   }
 
   async function currentEntitlements(userId) {
-    if (!entitlements || typeof entitlements.getForUser !== 'function') return { membership: null, entitlements: [] };
-    const snapshot = await entitlements.getForUser(userId);
+    const snapshot = (entitlements && typeof entitlements.getForUser === 'function') ? await entitlements.getForUser(userId) : null;
+    const membership = snapshot?.membership || null;
+    const membershipEntitlements = Array.isArray(snapshot?.entitlements) ? snapshot.entitlements : [];
+    // Admin-granted entitlements (dda_entitlements, entitlements-store.js) are
+    // additive only — they can never suppress or override a real,
+    // membership-derived entitlement, only extend access beyond it. A row
+    // past its expires_at or marked 'suspended' contributes nothing, exactly
+    // as if it had never been granted.
+    let adminGranted = [];
+    if (entitlementsStore && typeof entitlementsStore.listForUser === 'function') {
+      const now = clock();
+      const rows = await entitlementsStore.listForUser(userId);
+      adminGranted = rows
+        .filter(row => row.status === 'active' && (!row.expires_at || new Date(row.expires_at) > now))
+        .map(row => row.entitlement_key);
+    }
     return {
-      membership: snapshot?.membership || null,
-      entitlements: Array.isArray(snapshot?.entitlements) ? snapshot.entitlements : []
+      membership,
+      membershipEntitlements,
+      adminEntitlements: adminGranted,
+      entitlements: Array.from(new Set([...membershipEntitlements, ...adminGranted]))
     };
   }
 
-  function hasActivePremium(snapshot, now) {
+  // Checks one entitlement key against the two independent sources
+  // currentEntitlements() merges: a real, currently-fresh Chariow membership
+  // (re-checked here against status/revocation/expiry at read time, since
+  // the stored membershipEntitlements snapshot can go stale between
+  // webhook events), OR an admin-granted row (entitlementsStore already
+  // filtered that one for active status/expiry in currentEntitlements()
+  // itself). Either source alone is sufficient — this is what makes the
+  // admin-granted layer genuinely additive: an admin grant must unlock real
+  // content on its own, with no live Chariow membership required at all.
+  function hasEntitlement(snapshot, now, key) {
+    if (snapshot.adminEntitlements.includes(key)) return true;
     const membership = snapshot.membership;
     if (!membership || !['active', 'trial'].includes(membership.status) || membership.revoked_at) return false;
     if (membership.ends_at && new Date(membership.ends_at).getTime() <= now.getTime()) return false;
-    return snapshot.entitlements.includes('premium_track');
+    return snapshot.membershipEntitlements.includes(key);
+  }
+
+  function hasActivePremium(snapshot, now) {
+    return hasEntitlement(snapshot, now, 'premium_track');
+  }
+
+  // M1.1-M1.3 are Free authenticated lessons. Authentication remains a
+  // server-side boundary because their authored content is never shipped in
+  // public bundles. `advanced_modules` is retained only as a historical/
+  // compatibility entitlement and is not consulted by the M1 runtime.
+  function hasAuthenticatedM1Access() {
+    return true;
   }
 
   async function createSession(userId, provider, req) {
@@ -510,6 +575,26 @@ function createBff({ config = configFromEnv(), auth, sessions, entitlements = nu
         return json(res, 204, undefined);
       }
       if (method === 'GET' && path === '/healthz') return json(res, 200, { status: 'ok' });
+      if (method === 'GET' && path === '/readyz') {
+        if (!readiness || typeof readiness.check !== 'function') return json(res, 503, { status: 'not_ready' });
+        const result = await readiness.check();
+        return json(res, result.ready ? 200 : 503, {
+          status: result.ready ? 'ready' : 'not_ready',
+          checks: Object.fromEntries(Object.entries(result.checks).map(([name, ok]) => [name, ok ? 'ok' : 'unavailable']))
+        });
+      }
+      // Pre-launch funnel audit (2026-11): dda-analytics.js was reading
+      // window.DDA_ANALYTICS_CONFIG, but nothing in the static dist/ bundle
+      // ever set it -- there is no build step to inject an env var into a
+      // static HTML file. PostHog's capture ("project API") key is designed
+      // to be public/client-embeddable (it is write-only and rate-limited,
+      // the same key already sent to PostHog by trackServerEvent below), so
+      // serving it here is not a secret leak. Still returns `posthogKey:
+      // null` honestly until POSTHOG_API_KEY is actually set.
+      if (method === 'GET' && path === '/v1/analytics/config') {
+        const { apiKey, host } = analyticsConfigFromEnv();
+        return json(res, 200, { posthogKey: apiKey || null, posthogHost: host });
+      }
       if (method === 'GET' && path === '/v1/publications/brvm') {
         if (!brvmPublicationStore || typeof brvmPublicationStore.listPublished !== 'function') {
           return sendError(res, 503, 'publications_unavailable', 'Verified publications are not available.', requestId);
@@ -842,6 +927,144 @@ function createBff({ config = configFromEnv(), auth, sessions, entitlements = nu
         }
         return json(res, 200, { lesson: PREMIUM_CONTENT[lessonId] });
       }
+      // Final pre-launch audit (2026-11), Chantier 3 -- see
+      // premium-resources-store.js's header for why this exists. Metadata
+      // is safe to list to any authenticated learner (titles/descriptions
+      // are not secrets, and this is how the UI shows a Premium resource as
+      // locked rather than just absent); only the actual file download
+      // below is membership-gated.
+      if (method === 'GET' && path === '/v1/resources') {
+        const current = await withUser(req, res, requestId); if (!current) return;
+        const items = (await premiumResourcesStore.listPublished()).map(({ id, name, description, category, level, tags, membershipRequired, type, coverImage }) => ({ id, name, description, category, level, tags, membershipRequired, type, coverImage }));
+        return json(res, 200, { items });
+      }
+      if (method === 'GET' && path.startsWith('/v1/resources/') && path.endsWith('/download')) {
+        const resourceId = path.slice('/v1/resources/'.length, -'/download'.length);
+        const resource = await premiumResourcesStore.get(resourceId);
+        if (!resource || resource.status !== 'published') return sendError(res, 404, 'not_found', 'Unknown resource id.', requestId);
+        const current = await withUser(req, res, requestId); if (!current) return;
+        if (resource.membershipRequired === 'premium') {
+          const snapshot = await currentEntitlements(current.user.user_id);
+          if (!hasActivePremium(snapshot, clock())) return sendError(res, 403, 'premium_required', 'An active Premium entitlement is required.', requestId);
+        }
+        const file = await resourceFileStorage.download(resourceId);
+        if (!file) return sendError(res, 404, 'resource_file_missing', 'This resource is not available right now.', requestId);
+        res.setHeader('Content-Type', resource.mimeType || file.mimeType || 'application/octet-stream');
+        res.setHeader('Content-Disposition', `attachment; filename="${(resource.file || 'ressource').replace(/[^\w.\-]/g, '_')}"`);
+        res.statusCode = 200;
+        res.end(file.buffer);
+        return undefined;
+      }
+      // Owner/admin catalogue management (final pre-launch audit follow-up,
+      // 2026-11; file upload added the same day in the "administration
+      // autonome" follow-up): lets Richard add/edit/publish/unpublish/
+      // delete a resource AND upload/replace its file, entirely through
+      // the admin UI (desktop or phone) -- no developer, no manual file
+      // placement, no redeploy. Reads are open to any admin/owner like the
+      // entitlements admin routes above; mutations are owner-only, same
+      // reasoning as granting an entitlement.
+      if (method === 'GET' && path === '/v1/admin/resources') {
+        const admin = await withAdmin(req, res, requestId); if (!admin) return;
+        return json(res, 200, { items: await premiumResourcesStore.listAll() });
+      }
+      if (method === 'POST' && path === '/v1/admin/resources') {
+        const admin = await withAdmin(req, res, requestId); if (!admin) return;
+        if (!validateCsrf(req, config, admin.cookies)) return sendError(res, 403, 'csrf_failed', 'CSRF validation failed.', requestId);
+        if (admin.role !== 'owner') return sendError(res, 403, 'owner_required', 'Only an owner may add a resource.', requestId);
+        const body = await readJson(req);
+        try {
+          const row = await premiumResourcesStore.create(body);
+          await recordAccessAudit({ actorUserId: admin.user.user_id, eventName: 'resource_created', resourceType: 'admin_resource', resourceId: row.id, requestId, metadata: { route: path, method, role: admin.role, name: row.name } });
+          return json(res, 200, { item: row });
+        } catch (error) {
+          if (error.code === 'invalid_resource') return sendError(res, 400, 'validation_error', error.message, requestId, { [error.field]: error.message });
+          throw error;
+        }
+      }
+      const adminResourceMatch = path.match(/^\/v1\/admin\/resources\/([^/]+)$/);
+      if (method === 'PATCH' && adminResourceMatch) {
+        const admin = await withAdmin(req, res, requestId); if (!admin) return;
+        if (!validateCsrf(req, config, admin.cookies)) return sendError(res, 403, 'csrf_failed', 'CSRF validation failed.', requestId);
+        if (admin.role !== 'owner') return sendError(res, 403, 'owner_required', 'Only an owner may edit a resource.', requestId);
+        const resourceId = decodeURIComponent(adminResourceMatch[1]);
+        const body = await readJson(req);
+        try {
+          const row = await premiumResourcesStore.update(resourceId, body);
+          await recordAccessAudit({ actorUserId: admin.user.user_id, eventName: body.status ? `resource_${body.status}` : 'resource_updated', resourceType: 'admin_resource', resourceId, requestId, metadata: { route: path, method, role: admin.role } });
+          return json(res, 200, { item: row });
+        } catch (error) {
+          if (error.code === 'resource_not_found') return sendError(res, 404, 'not_found', error.message, requestId);
+          if (error.code === 'invalid_resource') return sendError(res, 400, 'validation_error', error.message, requestId, { [error.field]: error.message });
+          throw error;
+        }
+      }
+      // File upload/replace (2026-11, "administration autonome" follow-up):
+      // the Owner's browser sends the raw file bytes as the request body
+      // (no multipart parsing needed -- fetch() can send a File/Blob
+      // directly), with its MIME type as Content-Type and its original
+      // name in X-Resource-File-Name. Re-uploading to the same resource id
+      // overwrites the previous file at the same storage key (x-upsert),
+      // which is exactly what "replace a file without losing the
+      // resource's metadata" needs -- the dda_resources row is only ever
+      // patched for file_name/mime_type here, never recreated.
+      const adminResourceFileMatch = path.match(/^\/v1\/admin\/resources\/([^/]+)\/file$/);
+      if (method === 'POST' && adminResourceFileMatch) {
+        const admin = await withAdmin(req, res, requestId); if (!admin) return;
+        if (!validateCsrf(req, config, admin.cookies)) return sendError(res, 403, 'csrf_failed', 'CSRF validation failed.', requestId);
+        if (admin.role !== 'owner') return sendError(res, 403, 'owner_required', 'Only an owner may upload a resource file.', requestId);
+        const resourceId = decodeURIComponent(adminResourceFileMatch[1]);
+        const resource = await premiumResourcesStore.get(resourceId);
+        if (!resource) return sendError(res, 404, 'not_found', 'Unknown resource id.', requestId);
+        const mimeType = String(req.headers['content-type'] || '').split(';', 1)[0].trim().toLowerCase();
+        const originalName = (() => { try { return decodeURIComponent(String(req.headers['x-resource-file-name'] || '')).trim(); } catch { return ''; } })().slice(0, 200) || 'ressource';
+        let buffer;
+        try { buffer = await readRawBody(req, resourceUploadMaxBytes); }
+        catch (error) { if (error.status === 413) return sendError(res, 413, 'file_too_large', error.message, requestId); throw error; }
+        try {
+          validateUpload(mimeType, buffer.length, { maxBytes: resourceUploadMaxBytes, fileName: originalName });
+          await resourceFileStorage.upload(resourceId, buffer, mimeType);
+          const row = await premiumResourcesStore.update(resourceId, { file: originalName, mimeType });
+          await recordAccessAudit({ actorUserId: admin.user.user_id, eventName: 'resource_file_uploaded', resourceType: 'admin_resource', resourceId, requestId, metadata: { route: path, method, role: admin.role, bytes: buffer.length, mimeType } });
+          return json(res, 200, { item: row });
+        } catch (error) {
+          if (error.code === 'unsupported_file_type') return sendError(res, 415, 'unsupported_file_type', error.message, requestId);
+          if (error.code === 'file_too_large') return sendError(res, 413, 'file_too_large', error.message, requestId);
+          throw error;
+        }
+      }
+      if (method === 'DELETE' && adminResourceMatch) {
+        const admin = await withAdmin(req, res, requestId); if (!admin) return;
+        if (!validateCsrf(req, config, admin.cookies)) return sendError(res, 403, 'csrf_failed', 'CSRF validation failed.', requestId);
+        if (admin.role !== 'owner') return sendError(res, 403, 'owner_required', 'Only an owner may delete a resource.', requestId);
+        const resourceId = decodeURIComponent(adminResourceMatch[1]);
+        try {
+          await premiumResourcesStore.remove(resourceId);
+          await resourceFileStorage.remove(resourceId).catch(() => {});
+          await recordAccessAudit({ actorUserId: admin.user.user_id, eventName: 'resource_deleted', resourceType: 'admin_resource', resourceId, requestId, metadata: { route: path, method, role: admin.role } });
+          return json(res, 204);
+        } catch (error) {
+          if (error.code === 'resource_not_found') return sendError(res, 404, 'not_found', error.message, requestId);
+          throw error;
+        }
+      }
+      // Real M1 lesson content: the only place M1.1/M1.2/M1.3's text,
+      // exercises and quiz answers live now. The route is authenticated, but
+      // deliberately does not require a commercial entitlement: M1 is Free
+      // authentifié and `advanced_modules` is compatibility-only.
+      if (method === 'GET' && path === '/v1/m1/preview') {
+        const current = await withUser(req, res, requestId); if (!current) return;
+        if (!hasAuthenticatedM1Access()) return sendError(res, 403, 'm1_authentication_required', 'An authenticated DDA account is required.', requestId);
+        return json(res, 200, { resource: 'm1_preview', access: 'authenticated_free', server_authorized: true });
+      }
+      if (method === 'GET' && path.startsWith('/v1/m1/content/')) {
+        const lessonId = path.slice('/v1/m1/content/'.length);
+        if (!LESSON_ID.test(lessonId) || !Object.prototype.hasOwnProperty.call(M1_CONTENT, lessonId)) {
+          return sendError(res, 404, 'not_found', 'Unknown lesson id.', requestId);
+        }
+        const current = await withUser(req, res, requestId); if (!current) return;
+        if (!hasAuthenticatedM1Access()) return sendError(res, 403, 'm1_authentication_required', 'An authenticated DDA account is required.', requestId);
+        return json(res, 200, { lesson: M1_CONTENT[lessonId] });
+      }
       if (method === 'POST' && path === '/v1/ai/ask') {
         const current = await withUser(req, res, requestId); if (!current) return;
         if (!validateCsrf(req, config, current.cookies)) return sendError(res, 403, 'csrf_failed', 'CSRF validation failed.', requestId);
@@ -1012,6 +1235,75 @@ function createBff({ config = configFromEnv(), auth, sessions, entitlements = nu
           lessons: Object.fromEntries(lessons.map(row => [row.lesson_id, { lessonViewed: row.lesson_viewed, exerciseComplete: row.exercise_complete, quizComplete: row.quiz_complete, updatedAt: row.updated_at }])),
           onboarding: onboarding ? { level: onboarding.level, goal: onboarding.goal, time: onboarding.time, complete: onboarding.complete, updatedAt: onboarding.updated_at } : null
         });
+      }
+      // Admin-granted entitlements (dda_entitlements) — complements the
+      // membership-derived entitlements computed in billing-store.js, never
+      // replaces them (see currentEntitlements above). Granting/revoking is
+      // owner-only, exactly like role assignment: handing out Premium access
+      // for free is the same risk class as granting the admin role itself.
+      // Reading the list is open to any admin, like the other admin reads.
+      const adminEntitlementsUserMatch = path.match(/^\/v1\/admin\/entitlements\/([^/]+)$/);
+      if (method === 'GET' && adminEntitlementsUserMatch) {
+        const admin = await withAdmin(req, res, requestId); if (!admin) return;
+        if (!entitlementsStore) return sendError(res, 503, 'entitlements_not_configured', 'Entitlement management is not available.', requestId);
+        const targetUserId = decodeURIComponent(adminEntitlementsUserMatch[1]);
+        const rows = await entitlementsStore.listForUser(targetUserId);
+        return json(res, 200, {
+          contract: 'dda-admin-entitlements-v1',
+          user_id: targetUserId,
+          valid_entitlements: VALID_ENTITLEMENTS,
+          grants: rows.map(row => ({ entitlement_key: row.entitlement_key, status: row.status, granted_by: row.granted_by, reason: row.reason, expires_at: row.expires_at, updated_at: row.updated_at }))
+        });
+      }
+      if (method === 'POST' && path === '/v1/admin/entitlements') {
+        const admin = await withAdmin(req, res, requestId); if (!admin) return;
+        if (!validateCsrf(req, config, admin.cookies)) return sendError(res, 403, 'csrf_failed', 'CSRF validation failed.', requestId);
+        if (admin.role !== 'owner') return sendError(res, 403, 'owner_required', 'Only an owner may grant an entitlement.', requestId);
+        if (!entitlementsStore) return sendError(res, 503, 'entitlements_not_configured', 'Entitlement management is not available.', requestId);
+        const body = await readJson(req);
+        const targetUserId = typeof body.user_id === 'string' ? body.user_id.trim() : '';
+        const entitlementKey = typeof body.entitlement_key === 'string' ? body.entitlement_key.trim() : '';
+        const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+        const expiresAt = typeof body.expires_at === 'string' && body.expires_at ? body.expires_at : null;
+        if (!targetUserId) return sendError(res, 400, 'validation_error', 'user_id is required.', requestId, { user_id: 'Required.' });
+        if (!VALID_ENTITLEMENTS.includes(entitlementKey)) return sendError(res, 400, 'validation_error', 'entitlement_key is not supported.', requestId, { entitlement_key: 'Unsupported entitlement.' });
+        if (!reason) return sendError(res, 400, 'validation_error', 'reason is required.', requestId, { reason: 'Required — a manual grant must always be traceable.' });
+        const row = await entitlementsStore.grant(targetUserId, entitlementKey, { grantedBy: admin.user.user_id, reason, expiresAt });
+        await recordAccessAudit({ actorUserId: admin.user.user_id, eventName: 'entitlement_granted', resourceType: 'admin_entitlement', resourceId: targetUserId, requestId, metadata: { route: path, method, role: admin.role, target_user_id: targetUserId, entitlement_key: entitlementKey } });
+        return json(res, 200, { contract: 'dda-admin-entitlements-v1', entitlement_key: row.entitlement_key, status: row.status, expires_at: row.expires_at });
+      }
+      const adminEntitlementMutationMatch = path.match(/^\/v1\/admin\/entitlements\/([^/]+)\/([^/]+)$/);
+      if (method === 'PATCH' && adminEntitlementMutationMatch) {
+        const admin = await withAdmin(req, res, requestId); if (!admin) return;
+        if (!validateCsrf(req, config, admin.cookies)) return sendError(res, 403, 'csrf_failed', 'CSRF validation failed.', requestId);
+        if (admin.role !== 'owner') return sendError(res, 403, 'owner_required', 'Only an owner may suspend or reactivate an entitlement.', requestId);
+        if (!entitlementsStore) return sendError(res, 503, 'entitlements_not_configured', 'Entitlement management is not available.', requestId);
+        const [, targetUserId, entitlementKey] = adminEntitlementMutationMatch;
+        const body = await readJson(req);
+        if (!['active', 'suspended'].includes(body.status)) return sendError(res, 400, 'validation_error', 'status must be "active" or "suspended".', requestId, { status: 'Unsupported status.' });
+        try {
+          const row = await entitlementsStore.setStatus(decodeURIComponent(targetUserId), decodeURIComponent(entitlementKey), body.status);
+          await recordAccessAudit({ actorUserId: admin.user.user_id, eventName: body.status === 'suspended' ? 'entitlement_suspended' : 'entitlement_reactivated', resourceType: 'admin_entitlement', resourceId: decodeURIComponent(targetUserId), requestId, metadata: { route: path, method, role: admin.role, target_user_id: decodeURIComponent(targetUserId), entitlement_key: decodeURIComponent(entitlementKey) } });
+          return json(res, 200, { contract: 'dda-admin-entitlements-v1', entitlement_key: row.entitlement_key, status: row.status });
+        } catch (error) {
+          if (error.code === 'entitlement_not_found') return sendError(res, 404, 'not_found', error.message, requestId);
+          throw error;
+        }
+      }
+      if (method === 'DELETE' && adminEntitlementMutationMatch) {
+        const admin = await withAdmin(req, res, requestId); if (!admin) return;
+        if (!validateCsrf(req, config, admin.cookies)) return sendError(res, 403, 'csrf_failed', 'CSRF validation failed.', requestId);
+        if (admin.role !== 'owner') return sendError(res, 403, 'owner_required', 'Only an owner may revoke an entitlement.', requestId);
+        if (!entitlementsStore) return sendError(res, 503, 'entitlements_not_configured', 'Entitlement management is not available.', requestId);
+        const [, targetUserId, entitlementKey] = adminEntitlementMutationMatch;
+        try {
+          await entitlementsStore.revoke(decodeURIComponent(targetUserId), decodeURIComponent(entitlementKey));
+          await recordAccessAudit({ actorUserId: admin.user.user_id, eventName: 'entitlement_revoked', resourceType: 'admin_entitlement', resourceId: decodeURIComponent(targetUserId), requestId, metadata: { route: path, method, role: admin.role, target_user_id: decodeURIComponent(targetUserId), entitlement_key: decodeURIComponent(entitlementKey) } });
+          return json(res, 204);
+        } catch (error) {
+          if (error.code === 'entitlement_not_found') return sendError(res, 404, 'not_found', error.message, requestId);
+          throw error;
+        }
       }
       // Role assignment/revocation — the invariants (only an owner may grant
       // or revoke, self-elevation impossible, last owner protected) live in
