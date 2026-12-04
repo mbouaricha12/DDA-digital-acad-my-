@@ -130,3 +130,10 @@ Après la clôture des checks, le statut final de PR #300 (9 réussis, 2 ignoré
 - **Garde de non-régression :** le contrat `tests/test_landing_reference_finish_contract.js` vérifie le scan différé, le coalescing par rAF, la synchronisation scrollend et l’absence de polling 16 ms.
 - **Validation locale sur le code réconcilié :** syntaxe `dist/*.js` PASS; 125 fichiers `tests/test_*.js` PASS; contrôle de registre de routes PASS; smoke test PASS; Playwright `tests/run.js` : 141 passés, 0 échec; `git diff --check` PASS.
 - **Limites :** au moment de cette entrée, le commit/push de la branche distante #325 et les checks GitHub du nouveau head restent à effectuer. Aucun merge dans `main` ni déploiement n’a été effectué.
+
+## 2026-12-04 — Résultats post-push de la réconciliation #325
+
+- **Branche/head publié :** `feat/quick-skills-discovery`, commit `058706e0df1825da47064b5d37e7290e55094d7c`, contenant le merge de `main` `828ebf23c9bba78a835c2d781ea904958380f632` et la résolution CTA.
+- **Validation distante :** le Product Gate a réussi après relance; E2E, vérification Pages, couverture, CodeQL et audit RLS statique ont également réussi. Un doublon E2E a été annulé tandis qu’une exécution E2E a réussi. Preview Supabase et job de déploiement Pages ignorés conformément au contexte PR.
+- **État de la PR :** #325 reste ouverte et est `MERGEABLE` avec `main`; GitHub renvoie toutefois `mergeStateStatus=BLOCKED`. Aucune fusion ni publication n’a été effectuée.
+- **Avertissement non bloquant :** GitHub a signalé la dépréciation de Node.js 20 pour certaines actions, exécutées sous Node.js 24 sur runner. Ce point d’entretien CI est distinct du correctif CTA.
