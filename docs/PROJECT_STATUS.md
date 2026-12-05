@@ -1,40 +1,52 @@
 # DDA — PROJECT_STATUS
 
-**Dernière mise à jour :** 18 novembre 2026  
-**Dépôt :** `mbouaricha12/DDA-digital-acad-my-`  
-**Domaine :** `https://dariusdigitalacademy.com`  
-**Branche de référence :** `origin/main` — `01165ab9c893249e69cd09fc627d7bb93b6ddc72`  
-**Branche de travail actuelle :** `audit/dda-launch-readiness-20261118` (non fusionnée)
-**Commit initial du correctif :** `ce86574262355165c93458c93558eee016e9168c` — [PR #300](https://github.com/mbouaricha12/DDA-digital-acad-my-/pull/300), ouverte, non fusionnée.
+**Dernière mise à jour :** 5 décembre 2026
+**Dépôt :** `mbouaricha12/DDA-digital-acad-my-`
+**Domaine public :** `https://dariusdigitalacademy.com` ; BFF : `https://api.dariusdigitalacademy.com`
+**Branche de référence :** `origin/main` — `90181938742b860abb95e97c1703466d6795e5e7`
+**Branche de travail actuelle :** `fix/rel01-followup-corrections-20261205` (non fusionnée)
+
+> Cette version remplace entièrement celle du 18 novembre 2026, devenue obsolète sur l'essentiel de ses constats (le pilote Free conditionnel a été dépassé par une mise en production réelle). L'historique du 18 novembre reste consultable via `git log -p -- docs/PROJECT_STATUS.md` ; rien n'est supprimé, seul le contenu courant de ce fichier est remplacé, conformément à sa nature de snapshot d'état (contrairement à `EXECUTION_LOG.md`/`RISK_REGISTER.md`, qui sont append-only).
 
 ## État global
 
-**Pré-lancement / pilote Free conditionnel.** Le frontend public est en production et les workflows du SHA de référence sont réussis. Le noyau M0 (trois leçons Free) est visible. Le paiement Premium et les intégrations réelles IA/marché/synchronisation n’ont pas été validés de bout en bout. Aucun paiement, secret ou changement de permission n’a été effectué dans cette tranche.
+**Production réelle, pas un pilote.** Le frontend public (`dist/`) et le BFF Node (`bff/src/`) tournent tous deux en production sur Vercel. Le projet Supabase de production (`eqatvsvwohhjvtridyos`) est actif : 16 utilisateurs réels (5 email/password, 13 via Google OAuth — avec recoupement, certains comptes ayant les deux identités liées), 71 sessions actives, 0 erreur runtime constatée sur 7 jours (vérifié le 2026-12-05, voir `docs/DDA_RELIABILITY_REL01_SUPABASE_RECONCILIATION_2026-12.md`). Les 15 migrations versionnées (`0001`–`0015`) sont confirmées appliquées à ce projet via son propre historique de migrations, pas par déduction Git.
 
-## Travail en cours
+**Ce qui n'est toujours pas prouvé :** un paiement Premium réel (`dda_billing_memberships` reste à verifier à 0 ligne de transaction réelle à cette date — aucun test de paiement supervisé n'a encore été exécuté) ; la disponibilité réelle en multi-instance du rate limiter en mémoire (R-07) ; un test terrain iOS/Safari physique (R-09).
 
-- Correctif local : `dist/learning-engine.js` retourne maintenant 0 % pour une leçon intacte; test ajouté `tests/test_learning_engine_progress_percent.js`.
-- README actualisé pour corriger les affirmations d’architecture périmées.
-- Rapport d’audit pré-lancement complet rédigé à `docs/DDA_AUDIT_COMPLET_PRE_LANCEMENT_2026-11-16.md`.
-- Stratégie de travail multi-agent dans `docs/DDA_MULTI_AGENT_HANDOFF_2026-11-18.md`.
-- PR #300 : CI finale 9 réussis, 2 ignorés, 0 échec/attente; vérification Pages réussie, déploiement Pages non exécuté pour un événement `pull_request`, preview Vercel seulement.
-- Le fix et les documents ne sont pas vérifiés sur le domaine officiel : PR non fusionnée et aucun déploiement production de cette branche.
+## Décisions fondatrices confirmées (voir `docs/DECISION_LOG.md`)
 
-## Statut des offres
+- **F-001 :** DDA Premium à **15 000 FCFA/mois** — confirmé commercialement. L'ouverture publique reste conditionnée à un test de paiement réel supervisé.
+- **F-002 :** **DDA Business reporté** — pas de développement ni de commercialisation dédiés actuellement.
+- **F-003 :** Priorité technique transversale : **Reliability (fiabilité)**, avant d'accélérer sur de nouvelles fonctionnalités.
 
-- **DDA Free :** trois leçons M0; GO conditionnel pour un pilote avec smoke test réel.
-- **M1 :** trois leçons authored et hors Free selon `/launch/`, mais le droit `advanced_modules` n’est pas confirmé côté BFF; les trois bundles sont accessibles anonymement en HTTP 200. Ne pas présenter M1 comme un contenu sécurisé ni l’offrir avant une PR serveur dédiée.
-- **DDA Premium :** aperçu local, pas d’encaissement autorisé ni de parcours marchand vérifié.
-- **Noms publics :** Free / Premium; `advanced_modules` est interne, et le mapping commercial définitif exige une décision produit.
+## Sécurité identité — travaux récents (session du 2026-12-05)
 
-## Points de contrôle avant déclaration « livré »
+- Audit complet du système d'identité (lecture seule) : architecture jugée globalement solide (sessions opaques, PKCE, CSRF double-submit, RLS, séparation stricte rôle de contrôle/entitlement).
+- Correctif P2 fusionné (PR #340) : révocation de toutes les sessions et rotation de la session du navigateur confirmant après réinitialisation de mot de passe.
+- Correctif complémentaire fusionné (PR #341) : cas limite où un échec de déchiffrement du refresh token pouvait laisser les anciennes sessions actives.
+- Vérification production Google OAuth/mots de passe : opérationnelle et utilisée réellement (13 identités Google réelles). Seul point ouvert : protection « leaked password » Supabase désactivée (nécessite un plan supérieur).
+- REL-01 (PR #342, fusionnée) : réconciliation migrations/RLS avec vérification distante réelle — voir `docs/DDA_RELIABILITY_REL01_SUPABASE_RECONCILIATION_2026-12.md`.
 
-1. Relire le rapport et les registres (`EXECUTION_LOG`, `DECISION_LOG`, `RISK_REGISTER`).
-2. Vérifier `git status`, `origin/main` et les PR ouvertes #271, #299 et #300 avant tout changement.
-3. Un agent par branche/worktree; ne pas modifier une zone possédée par une PR concurrente.
-4. CI verte, merge explicitement autorisé, publication réelle, puis vérification sur `dariusdigitalacademy.com` et captures.
-5. Ne jamais inscrire de secret, données de paiement ou identifiants utilisateur dans le dépôt, le rapport ou une PR.
+## Risques ouverts (voir `docs/RISK_REGISTER.md` pour le détail et les niveaux P0/P1/P2)
 
-## Prochaine action
+- **R-02 :** parcours compte/pilote — aucun smoke test supervisé en staging/production avec compte contrôlé exécuté à ce jour.
+- **R-03 :** readiness commerciale Premium — architecture de paiement vérifiée réelle, mais aucun paiement réel testé.
+- **R-06 :** en-têtes de sécurité HTTP sur les réponses statiques — à revérifier sur l'hébergement actuel (Vercel), l'état décrit datait d'une architecture GitHub Pages antérieure.
+- **R-07 :** rate limiter en mémoire par instance — conditionnel au nombre réel d'instances Vercel, non confirmé.
+- **R-09 :** aucun test iOS/Safari physique effectué.
+- **R-11 :** DDA AI / données de marché restent en état de démonstration, non activées commercialement.
+- **REL-01-A/B :** le check CI « RLS audit » peut être vert sans que l'audit distant ait tourné (secret absent) ; l'app GitHub « Supabase Preview » est liée à un projet Supabase différent du projet de production réel — décision du fondateur requise, aucune action technique prise sans autorisation.
+- **REL-01-D :** `dda_touch_updated_at()` restait exécutable par `PUBLIC`/`anon`/`authenticated` — migration 0015 proposée pour fermer cet écart de cohérence (aucune exploitation identifiée).
 
-Faire relire la PR #300 et demander l’autorisation explicite du propriétaire; seulement après merge autorisé, contrôler le correctif sur le domaine officiel et consigner une preuve Visible Delivery.
+## Points de contrôle avant toute nouvelle déclaration « livré »
+
+1. Relire `docs/EXECUTION_LOG.md`, `docs/DECISION_LOG.md`, `docs/RISK_REGISTER.md` et le rapport REL-01 avant tout changement touchant Supabase/BFF/identité.
+2. Vérifier le SHA réel de `origin/main` et les PR ouvertes avant de démarrer une mission.
+3. Une mission = une branche dédiée, un ownership de fichiers explicite ; ne jamais partager un checkout entre missions concurrentes.
+4. Aucun merge, déploiement, paiement réel, migration appliquée ou changement de secret/permission sans autorisation explicite du fondateur.
+5. Toute déclaration de « livré » exige CI verte, merge par le fondateur, et — pour une affirmation de production — une vérification distante réelle (pas une inférence Git), comme pratiqué dans REL-01.
+
+## Prochaine action proposée
+
+Exécuter un smoke test supervisé de paiement réel (R-03) avec un compte contrôlé par le fondateur, puis traiter R-02/R-07/R-09 dans des missions isolées, une fois les corrections REL-01 (cette branche) validées et fusionnées.

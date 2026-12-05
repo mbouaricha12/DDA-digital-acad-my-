@@ -23,8 +23,17 @@ permissions:
   contents: read
 
 jobs:
-  rls-audit:
-    name: Static and optional remote RLS audit
+  # Split into two independent check-runs (REL-01, 2026-12-05): the previous
+  # single job reported a bare "success" whether the remote audit actually
+  # ran against a live Supabase project or was skipped outright for lack of
+  # SUPABASE_DB_URL — the two were indistinguishable without opening the raw
+  # log text. A reviewer could reasonably (and wrongly) read a green
+  # "Static and optional remote RLS audit" check as proof the remote audit
+  # had just re-verified production RLS. Splitting them means the remote
+  # job's own check-run now shows GitHub's native "skipped" status whenever
+  # the secret is absent, instead of a masked "success".
+  rls-audit-static:
+    name: Static RLS audit
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -41,15 +50,26 @@ jobs:
           node tests/test_rls_policy_audit.js
           node scripts/audit_rls_policies.js
 
+  # This job's `if:` is evaluated BEFORE the runner is provisioned — when the
+  # secret is unset, the job itself shows as "skipped" in the Checks UI, a
+  # status distinct from (and never confusable with) "success". There is no
+  # step-level fallback that can fake a result here: the remote audit either
+  # really runs against SUPABASE_DB_URL and reports PASS/FAIL, or the whole
+  # job is visibly skipped.
+  rls-audit-remote:
+    name: Remote RLS audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: rls-audit-static
+    if: ${{ secrets.SUPABASE_DB_URL != '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends postgresql-client
 
-      - name: Run remote RLS audit
+      - name: Run remote RLS audit against SUPABASE_DB_URL
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: |
-          if [ -z "$SUPABASE_DB_URL" ]; then
-            echo "Remote RLS audit skipped: configure the SUPABASE_DB_URL GitHub secret to enable it."
-            exit 0
-          fi
-          psql "$SUPABASE_DB_URL" --set=ON_ERROR_STOP=1 --file=scripts/remote_rls_audit.sql
+        run: psql "$SUPABASE_DB_URL" --set=ON_ERROR_STOP=1 --file=scripts/remote_rls_audit.sql

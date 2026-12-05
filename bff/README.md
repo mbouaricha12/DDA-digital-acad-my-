@@ -4,13 +4,15 @@ BFF Node.js minimal pour la frontière `app.example.dda.academy` → `api.exampl
 
 ## Statut
 
-- **Implémenté :** registration, email verification, login, password recovery request, CSRF cookie, `/me`, profile patch, session listing, logout, logout-all, session revocation, export JSON `/v1/account/export` et suppression confirmée `/v1/account`.
-- **Adaptateur :** Supabase Auth côté serveur et table `dda_sessions` via PostgREST.
-- **Pont frontend :** `dist/bff-client.js` couvre l’inscription, la vérification e-mail, la connexion, la récupération de mot de passe, la restauration de session via `/v1/me` et la synchronisation du nom via `PATCH /v1/me` lorsque `window.DDA_BFF_BASE_URL` est renseigné.
-- **Sécurité :** cookies `__Host-`, session opaque hashée, tokens Supabase chiffrés côté serveur, CSRF double-submit, CORS exact, Origin check, réponse anti-énumération, ownership dérivé de la session.
-- **Non déployé :** aucun secret, aucun projet Supabase, aucun domaine ou endpoint distant n’est configuré par ce dépôt.
-- **Schéma :** les tables métier (`lesson_progress`, `journal_entries`, `journal_plans`, `preferences`, aucune ne porte de préfixe `dda_`) sont définies dans `supabase/migrations/0001-0007` (source de référence versionnée) ; `bff/supabase/schema.sql` en est la copie lisible. Elles ne sont pas encore appliquées à un projet Supabase distant.
-- **À compléter avant production :** profils/entitlements métier Postgres, migration distante, rate limiting distribué, observabilité redacted, tests de restauration et revue DPA/région.
+**Mise à jour 2026-12-05 (REL-01, vérification distante réelle) :** ce BFF est **déployé en production** sur Vercel (`api.dariusdigitalacademy.com`), relié à un projet Supabase réel (`eqatvsvwohhjvtridyos`, 14 migrations confirmées appliquées via l'historique de migrations Supabase lui-même). Les sections ci-dessous décrivaient encore un état « non déployé/non configuré » antérieur au lancement réel — corrigées ici pour refléter l'état observé directement, sans réécrire l'historique du projet. Voir `docs/DDA_RELIABILITY_REL01_SUPABASE_RECONCILIATION_2026-12.md` pour le détail des preuves (migrations, RLS, privilèges).
+
+- **Implémenté :** registration, email verification, login (email/password + Google OAuth), password recovery request/exchange/confirm (PKCE), CSRF cookie, `/me`, profile patch, session listing/revocation/logout-all, export JSON `/v1/account/export`, suppression confirmée `/v1/account`, checkout Premium (Chariow), webhook Pulse, back-office admin (rôles, entitlements, ressources), publications BRVM, communauté, assistant IA, cotations marché.
+- **Adaptateur :** Supabase Auth côté serveur et tables `dda_sessions`/business via PostgREST, toutes avec RLS activée et confirmée (REL-01).
+- **Pont frontend :** `dist/bff-client.js` couvre l'inscription, la vérification e-mail, la connexion (dont Google OAuth), la récupération de mot de passe, la restauration de session via `/v1/me` et la synchronisation du nom via `PATCH /v1/me` lorsque `window.DDA_BFF_BASE_URL` est renseigné.
+- **Sécurité :** cookies `__Host-`, session opaque hashée, rotation de session sur réinitialisation de mot de passe, tokens Supabase chiffrés côté serveur, CSRF double-submit, CORS exact, Origin check, réponse anti-énumération, ownership dérivé de la session, PKCE sur les flux recovery/signup/OAuth.
+- **Déployé :** `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` et les autres variables listées plus bas sont configurées en production sur Vercel ; aucune valeur n'est jamais affichée ou committée dans ce dépôt.
+- **Schéma :** 15 migrations versionnées dans `supabase/migrations/0001-0015` (source de référence) sont **appliquées** au projet Supabase de production ; `bff/supabase/schema.sql` en reste une copie lisible historique.
+- **Points encore ouverts (voir `docs/RISK_REGISTER.md`) :** rate limiter en mémoire par instance (R-07, conditionnel à l'architecture d'exécution réelle), protection « leaked password » Supabase désactivée (nécessite un plan supérieur), protection de branche GitHub non lisible avec les identifiants actuels pour confirmer les checks requis.
 
 ## Lancer en environnement configuré
 
