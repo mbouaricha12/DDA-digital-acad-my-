@@ -78,3 +78,12 @@ Cette note complète REL-005 et R-05 sans réécrire leurs constats historiques 
 - **Nouveau finding P1 (REL-01-A/B)** : le check CI « Static and optional remote RLS audit » peut rapporter `success` alors que l'audit distant n'a jamais tourné (`SUPABASE_DB_URL` absent, confirmé par log réel) ; l'app GitHub « Supabase Preview » est en outre liée à un projet (`vcvrjogdhdakrwmemoxl`) différent du projet de production réel. Correctifs proposés dans le rapport REL-01, non appliqués dans cette passe (lecture seule).
 - **Actions non effectuées :** aucune migration appliquée, aucune base distante modifiée, aucun secret lu/modifié, aucun merge, aucun déploiement, Supabase Preview non activée.
 
+
+## 2026-12-05 — Corrections de suivi REL-01 appliquées (autorisées par le fondateur)
+
+- **REL-01-D — fermé.** Migration `0015_touch_updated_at_lockdown.sql` créée et **appliquée en production** : `dda_touch_updated_at()` n'est plus exécutable par `PUBLIC`/`anon`/`authenticated`, vérifié par requête réelle post-application (`EXECUTE` limité à `postgres`/`service_role`). Aucune régression constatée sur les 8 tables dépendantes (vérifié par un `UPDATE` de test).
+- **REL-01-A — atténué.** `.github/workflows/rls-audit.yml` scindé en deux jobs (`rls-audit-static`/`rls-audit-remote`) ; le job distant affiche désormais nativement `skipped` quand `SUPABASE_DB_URL` est absent, au lieu d'un `success` unique ambigu.
+- **REL-01-C — fermé.** `bff/README.md` et `docs/PROJECT_STATUS.md` réécrits pour refléter l'état réel de production (15 migrations appliquées, utilisateurs réels, BFF déployé).
+- **REL-01-B et REL-01-F restent ouverts** — hors de portée de ce dépôt (décision/action fondateur requise sur l'app GitHub Supabase ; accès insuffisant pour lire la protection de branche).
+- **R-06 reste ouvert** — nécessite une investigation DNS/CDN/hosting séparée, non traitée dans cette passe.
+- **Aucune action externe non autorisée** : la seule migration appliquée (0015) est un verrouillage de privilège pur, sans changement de comportement applicatif, cohérent avec le précédent de la migration 0014 (PR #339).

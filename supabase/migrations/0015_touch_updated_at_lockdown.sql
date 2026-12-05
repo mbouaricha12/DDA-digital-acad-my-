@@ -1,0 +1,23 @@
+-- DDA migration 0015: close the same PUBLIC-EXECUTE pattern already fixed in
+-- 0014, for public.dda_touch_updated_at() (REL-01, 2026-12-05 reconciliation
+-- report, finding REL-01-D).
+--
+-- dda_touch_updated_at() (0001) is the generic `updated_at` trigger function
+-- shared by 8 tables (0002). Unlike dda_rate_limit_hit (0008/0014), it is
+-- declared `security invoker` — not SECURITY DEFINER — and its body only
+-- reads the trigger-context NEW/OLD record variables, which do not exist in
+-- a bare non-trigger call. A direct `select public.dda_touch_updated_at()`
+-- by anon/authenticated therefore errors out before doing anything; no
+-- privilege-escalation or side-effect path was ever exploitable through it.
+--
+-- This migration closes it anyway, for the same reason 0014 did: PostgreSQL
+-- grants EXECUTE on every newly created function to PUBLIC by default, and
+-- every other server-owned function in this schema (dda_rate_limit_hit,
+-- dda_brvm_audit_transition, dda_audit_events_append_only) already has that
+-- default grant explicitly revoked. dda_touch_updated_at was the one
+-- exception left standing — a consistency gap, not an active vulnerability.
+-- Harmless to every existing trigger: triggers invoke their function via the
+-- table owner's trigger-execution path, which does not depend on this
+-- EXECUTE grant.
+revoke execute on function public.dda_touch_updated_at() from public, anon, authenticated;
+grant execute on function public.dda_touch_updated_at() to service_role;

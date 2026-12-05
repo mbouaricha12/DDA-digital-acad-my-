@@ -310,3 +310,19 @@ $ gh api repos/mbouaricha12/DDA-digital-acad-my-/branches/main/protection
 - Aucun droit de production modifié, aucune donnée supprimée, aucun comportement BFF modifié, aucune règle de rate limiting modifiée, aucun entitlement Premium modifié, aucun paiement activé.
 - Supabase Preview **non activée** — aucune tentative de le faire.
 - Aucun merge, aucun déploiement.
+
+---
+
+## 14. Addendum (2026-12-05) — Corrections appliquées après autorisation explicite du fondateur
+
+Ce rapport ci-dessus a été produit en lecture seule, comme prévu par le mandat REL-01. À l'issue de sa remise, le fondateur a explicitement demandé de corriger les anomalies identifiées. Les actions suivantes ont été exécutées dans une mission distincte (branche `fix/rel01-followup-corrections-20261205`, PR dédiée) :
+
+| Finding | Action | Preuve |
+|---|---|---|
+| REL-01-D (P2) | Migration `0015_touch_updated_at_lockdown.sql` créée **et appliquée en production** (`eqatvsvwohhjvtridyos`). | `EXECUTE` sur `dda_touch_updated_at()` vérifié limité à `postgres`/`service_role` après application ; `UPDATE` de test sur `public.preferences` confirmant l'absence de régression sur les 8 tables dépendantes. |
+| REL-01-A (P1) | `.github/workflows/rls-audit.yml` scindé en deux jobs (`rls-audit-static`, `rls-audit-remote` avec `if: secrets.SUPABASE_DB_URL != ''`). | Le job distant s'affichera désormais `skipped` (statut natif GitHub), jamais `success`, quand le secret est absent. |
+| REL-01-C (P1 documentaire) | `bff/README.md` et `docs/PROJECT_STATUS.md` réécrits pour refléter l'état réel de production. | Diff de la PR de suivi. |
+| REL-01-B, REL-01-F | **Non corrigés** — hors de portée technique de ce dépôt (app GitHub Supabase à reconfigurer côté tableau de bord ; accès insuffisant pour lire la protection de branche). | Documentés comme décisions/actions requises du fondateur. |
+| R-06 | **Non traité** — nécessite une investigation DNS/CDN/hosting séparée, non entreprise dans cette passe pour éviter une action non vérifiée sur la configuration de production. | — |
+
+Aucune autre migration, aucun autre changement de configuration de production, aucun merge, aucun déploiement n'a été effectué au-delà de ce qui est listé ci-dessus.
