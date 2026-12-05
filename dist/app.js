@@ -1345,7 +1345,9 @@ function setBffAuthMode(mode) {
 
 function showOnboardingAfterRemoteAuth(user) {
   if (!user) return;
-  const name = user.display_name || prototypeState.user?.name || 'Apprenant';
+  // Never reuse the name of a previously cached local account: a remote user
+  // without display_name must fall back to the neutral label only.
+  const name = user.display_name || 'Apprenant';
   prototypeState = DDA.save({ ...prototypeState, user: DDA.createUser(name, user.email || '') });
   renderState();
   document.getElementById('signup-form').hidden = true;
