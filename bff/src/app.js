@@ -869,8 +869,32 @@ function createBff({ config = configFromEnv(), auth, sessions, entitlements = nu
         if (!await checkAuthRateLimit(rateLimiter, 'password-reset-confirm', { ip: clientIp(req) })) return sendRateLimited(res, requestId);
         const current = await withUser(req, res, requestId); if (!current) return;
         if (!config.sessionEncryptionKey || !current.session.provider_access_token_enc) return sendError(res, 401, 'recovery_session_expired', 'The recovery session has expired. Request a new link.', requestId);
-        try { await auth.confirmPasswordReset(decrypt(current.session.provider_access_token_enc, config.sessionEncryptionKey), body.password); }
+        const providerAccessToken = decrypt(current.session.provider_access_token_enc, config.sessionEncryptionKey);
+        try { await auth.confirmPasswordReset(providerAccessToken, body.password); }
         catch (error) { logger('password_reset_confirm_failed', { requestId, status: error.status || 400 }); return sendError(res, 400, 'password_update_failed', 'The password could not be updated. Request a new recovery link.', requestId); }
+        // Security hardening (P2, identity audit 2026-12): the password itself
+        // just changed, so every session issued before this moment — including
+        // one an attacker who had the OLD password may still be holding open on
+        // another device — must stop working immediately. The browser that
+        // completed the reset gets a brand-new rotated session rather than
+        // simply keeping the one it used to call this route, so even its own
+        // pre-reset cookie stops working (rotateOnPrivilegeChange, already a
+        // committed invariant in the P3 identity/session API contract). The new
+        // session reuses the SAME provider tokens this request already proved
+        // valid above (via the successful confirmPasswordReset call) — never
+        // unverified or expired provider information. If either the revocation
+        // or the new session cannot be completed, this must never be reported
+        // as a fully successful reset with a stale session still usable.
+        const providerRefreshToken = current.session.provider_refresh_token_enc ? decrypt(current.session.provider_refresh_token_enc, config.sessionEncryptionKey) : null;
+        try {
+          await sessions.revokeAll(current.user.user_id, clock());
+          const created = await createSession(current.user.user_id, { access_token: providerAccessToken, refresh_token: providerRefreshToken }, req);
+          setCookies(res, cookieHeaders(config, created.token, created.csrf));
+        } catch (error) {
+          logger('password_reset_session_rotation_failed', { requestId, status: error.status || 500 });
+          setCookies(res, cookieHeaders(config, '', '', true));
+          return sendError(res, 500, 'session_rotation_failed', 'Your password was updated, but you must sign in again.', requestId);
+        }
         return json(res, 204);
       }
       if (method === 'GET' && path === '/v1/me') {

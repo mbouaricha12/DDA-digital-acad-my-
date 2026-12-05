@@ -437,6 +437,85 @@ async function initPage(context, bffBase) {
         await userContext.close();
       } finally { await new Promise(resolve => bff.close(resolve)); }
     });
+
+    // ---- Scenario G — identity audit (2026-12), P2 fix: session revocation on password reset ----
+    // A real security gap confirming a password reset used to leave every other
+    // already-open session (e.g. one an attacker holding the OLD, compromised
+    // password still had open elsewhere) fully valid. This reproduces it with
+    // two distinct real browser contexts for the SAME account: A, an older
+    // session logged in before the reset, and B, the browser that performs the
+    // recovery itself. After B confirms a new password, A's session must be
+    // dead, B must keep working without re-authenticating, and even B's own
+    // PRE-confirm cookie (the recovery session it used to call confirm) must no
+    // longer work — rotation, not just "also now has a new one".
+    await test('G. confirming a password reset revokes every other session and rotates the confirming browser\'s own session', async () => {
+      const auth = makeFakeGoTrue();
+      const logs = [];
+      const bff = await startBffServer(auth, logs);
+      const bffBase = `https://127.0.0.1:${bff.address().port}`;
+      auth.users.set('scenario-g@example.com', { id: 'user-g', password: 'OriginalPassword123!', confirmed: true, displayName: 'G' });
+      try {
+        // Session A — an older session, on a different browser, logged in
+        // normally before the reset ever starts.
+        const contextA = await browser.newContext({ ignoreHTTPSErrors: true });
+        const pageA = await initPage(contextA, bffBase);
+        await pageA.click('#bff-mode-login');
+        await pageA.fill('#email', 'scenario-g@example.com');
+        await pageA.fill('#access-password', 'OriginalPassword123!');
+        await pageA.click('#signup-form button[type=submit]');
+        await pageA.waitForSelector('#onboarding-form:not([hidden]), .view.active#lesson', { timeout: 10000 });
+        const meBefore = await pageA.evaluate(async base => (await fetch(`${base}/v1/me`, { credentials: 'include' })).status, bffBase);
+        assert.equal(meBefore, 200, 'sanity: session A is genuinely authenticated before the reset even starts');
+
+        // Session B — the browser that actually performs the recovery.
+        const contextB = await browser.newContext({ ignoreHTTPSErrors: true });
+        const pageB = await initPage(contextB, bffBase);
+        await pageB.click('#bff-mode-login');
+        await pageB.click('#bff-forgot-password');
+        await pageB.fill('#recovery-email', 'scenario-g@example.com');
+        await pageB.click('#bff-recovery-form button[type=submit]');
+        await pageB.waitForFunction(() => document.getElementById('recovery-error').textContent.length > 0);
+        const code = auth.lastRecoveryCode;
+        assert.ok(code);
+        await pageB.goto(`${SITE_BASE}/academy.html?type=recovery&code=${encodeURIComponent(code)}#access`);
+        await pageB.waitForSelector('#bff-reset-password-form:not([hidden])');
+
+        // The PKCE exchange above already issued B a (pre-password-change)
+        // session cookie — capture it before B submits the new password.
+        const preConfirmSessionCookie = (await contextB.cookies(bffBase)).find(c => c.name === '__Host-dda_session');
+        assert.ok(preConfirmSessionCookie, 'the recovery exchange must already have issued a session cookie to B, before the password is even changed');
+
+        await pageB.fill('#reset-password', 'BrandNewPassword99!');
+        await pageB.fill('#reset-password-confirm', 'BrandNewPassword99!');
+        await pageB.click('#bff-reset-password-form button[type=submit]');
+        await pageB.waitForFunction(() => document.getElementById('bff-auth-status').textContent.includes('modifié'));
+
+        const postConfirmSessionCookie = (await contextB.cookies(bffBase)).find(c => c.name === '__Host-dda_session');
+        assert.ok(postConfirmSessionCookie, 'B must still hold a session cookie after confirming the new password');
+        assert.notEqual(postConfirmSessionCookie.value, preConfirmSessionCookie.value, 'confirming the reset must rotate B\'s own session to a brand-new token, not just keep the pre-reset one');
+
+        // B keeps working on the spot, with its rotated cookie — no forced re-login.
+        const meB = await pageB.evaluate(async base => (await fetch(`${base}/v1/me`, { credentials: 'include' })).status, bffBase);
+        assert.equal(meB, 200, 'B stays authenticated with its rotated session after a successful reset');
+
+        // A's older session — untouched by anything A itself did — must now be dead.
+        const meA = await pageA.evaluate(async base => (await fetch(`${base}/v1/me`, { credentials: 'include' })).status, bffBase);
+        assert.equal(meA, 401, 'A\'s pre-reset session must be revoked the moment the password actually changes');
+
+        // B's own PRE-confirm cookie (the one it used to call confirm) must also be dead —
+        // rotation, not merely "a second cookie now also exists".
+        const staleContext = await browser.newContext({ ignoreHTTPSErrors: true });
+        await staleContext.addCookies([{ name: '__Host-dda_session', value: preConfirmSessionCookie.value, url: bffBase }]);
+        const stalePage = await staleContext.newPage();
+        await stalePage.goto(`${SITE_BASE}/academy.html#access`);
+        const staleStatus = await stalePage.evaluate(async base => (await fetch(`${base}/v1/me`, { credentials: 'include' })).status, bffBase);
+        assert.equal(staleStatus, 401, 'B\'s pre-reset cookie must not remain usable after rotation');
+        await staleContext.close();
+
+        await contextA.close();
+        await contextB.close();
+      } finally { await new Promise(resolve => bff.close(resolve)); }
+    });
   } finally {
     await browser.close();
     await new Promise(resolve => site.close(resolve));
