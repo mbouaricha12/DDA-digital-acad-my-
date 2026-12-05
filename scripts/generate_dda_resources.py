@@ -52,6 +52,10 @@ LINE = colors.HexColor('#cfd8e3')
 WHITE = colors.white
 
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', 'resources', 'downloads')
+# The real DDA mark already used as the site's favicon/app icon/manifest icon
+# (dist/images/icon-192.png) — embedded here rather than redrawn, so the
+# printed documents carry the actual brand, not a text-only approximation.
+LOGO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', 'images', 'icon-192.png')
 DOC_VERSION = 'Version 2 — novembre 2026'
 DISCLAIMER = "DDA ne garantit aucun résultat. Ce document est un support pédagogique, jamais un signal ou une recommandation de marché."
 
@@ -93,9 +97,16 @@ def make_header_footer(title_text, doc_label):
         # Top band
         canvas.setFillColor(NAVY)
         canvas.rect(0, page_h - 16 * mm, page_w, 16 * mm, fill=1, stroke=0)
+        logo_size = 11 * mm
+        logo_x, logo_y = 18 * mm, page_h - 16 * mm + (16 * mm - logo_size) / 2
+        if os.path.exists(LOGO_PATH):
+            canvas.drawImage(LOGO_PATH, logo_x, logo_y, width=logo_size, height=logo_size, mask='auto')
+            text_x = logo_x + logo_size + 4 * mm
+        else:
+            text_x = 18 * mm
         canvas.setFillColor(GOLD)
         canvas.setFont('Helvetica-Bold', 10)
-        canvas.drawString(18 * mm, page_h - 10.3 * mm, 'DARIUS DIGITAL ACADEMY')
+        canvas.drawString(text_x, page_h - 10.3 * mm, 'DARIUS DIGITAL ACADEMY')
         canvas.setFillColor(WHITE)
         canvas.setFont('Helvetica', 8.5)
         canvas.drawRightString(page_w - 18 * mm, page_h - 10.3 * mm, title_text)
@@ -444,6 +455,14 @@ def build_journal():
     from openpyxl.utils import get_column_letter
     from openpyxl.worksheet.table import Table as XLTable, TableStyleInfo
     from openpyxl.formatting.rule import FormulaRule
+    from openpyxl.drawing.image import Image as XLImage
+
+    def place_logo(ws, anchor='A1', size=28):
+        if not os.path.exists(LOGO_PATH):
+            return
+        img = XLImage(LOGO_PATH)
+        img.width = img.height = size
+        ws.add_image(img, anchor)
 
     NAVY_HEX, GOLD_HEX, IVORY_HEX, IVORY2_HEX = '061B47', 'F0A934', 'F6F3EC', 'ECE6D6'
 
@@ -464,8 +483,9 @@ def build_journal():
         c = ws.cell(row=row, column=1, value=text)
         c.font = Font(name='Calibri', bold=True, size=size, color='FFFFFF')
         c.fill = PatternFill('solid', fgColor=NAVY_HEX)
-        c.alignment = Alignment(vertical='center', horizontal='left', indent=1)
+        c.alignment = Alignment(vertical='center', horizontal='left', indent=6)
         ws.row_dimensions[row].height = height
+        place_logo(ws, f'A{row}', size=24)
 
     def gold_rule(row):
         for col in (1, 2):
