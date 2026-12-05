@@ -552,8 +552,9 @@ def build_journal():
     title_cell = ws.cell(row=1, column=1, value='DARIUS DIGITAL ACADEMY — JOURNAL DE TRADING')
     title_cell.font = Font(bold=True, size=14, color='FFFFFF')
     title_cell.fill = PatternFill('solid', fgColor=NAVY_HEX)
-    title_cell.alignment = Alignment(vertical='center', indent=1)
+    title_cell.alignment = Alignment(vertical='center', horizontal='left', indent=6)
     ws.row_dimensions[1].height = 26
+    place_logo(ws, 'A1', size=20)
 
     ws.merge_cells('A2:J2')
     sub = ws.cell(row=2, column=1, value="Une ligne = une décision documentée. Voir l'onglet Instructions avant de commencer.")
@@ -637,8 +638,9 @@ def build_journal():
     t = ws_b.cell(row=1, column=1, value='BILAN PÉRIODIQUE — PROCESSUS, PAS PERFORMANCE')
     t.font = Font(bold=True, size=14, color='FFFFFF')
     t.fill = PatternFill('solid', fgColor=NAVY_HEX)
-    t.alignment = Alignment(vertical='center', indent=1)
+    t.alignment = Alignment(vertical='center', horizontal='left', indent=6)
     ws_b.row_dimensions[1].height = 26
+    place_logo(ws_b, 'A1', size=20)
 
     intro_b = ws_b.cell(row=2, column=1, value="À compléter chaque semaine ou chaque mois, en te relisant dans l'onglet Journal. "
                                                 "Aucune question ci-dessous ne porte sur un gain ou une perte chiffrés.")
