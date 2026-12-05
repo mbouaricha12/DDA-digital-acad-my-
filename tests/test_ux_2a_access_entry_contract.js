@@ -30,18 +30,15 @@ assert.match(academy, /Je comprends que ma progression est stockée uniquement s
 assert.match(academy, /id="onboarding-form-note"/, 'onboarding explains why calibration fields are requested');
 assert.match(academy, /aria-describedby="onboarding-form-note onboarding-error"/, 'onboarding fields expose accessible context and errors');
 assert.match(academy, /id="progress-next-action"/, 'progression exposes a dedicated next-action control');
-// Commercial preparation mandate (2026-11-14): the founder-approved price
-// shows on the Premium card. Chariow checkout went live in production
-// 2026-11-21, so the honesty guard that matters now is no longer "not yet
-// a real subscription" but "access is never granted by local state, only
-// by a confirmed server-side payment" (see test_free_premium_access_contract.js
-// for the matching access-model-rules assertion).
-assert.match(academy, /12 000 FCFA/, 'membership shows the founder-approved Premium price');
-assert.match(academy, /accordé uniquement après confirmation réelle du paiement/, 'membership explicitly ties access to a confirmed real payment, never local state');
+// UX V1 consolidation: retain only the indicative 15,000 FCFA reference and
+// keep the server-confirmed entitlement guard; checkout wiring is untouched.
+assert.match(academy, /15 000 FCFA\/mois/, 'membership shows the indicative Premium reference price');
+assert.doesNotMatch(academy, /12 000 FCFA/, 'membership removes the superseded public price');
+assert.match(academy, /Les droits Premium ne sont jamais accordés par un changement d’état local/, 'membership preserves the real server-confirmed entitlement guard');
 assert.match(academy, /href="launch\/"/, 'membership links to commercial preparation');
 assert.match(academy, /data-permission="premium_track" data-premium-target="premium-lab"/, 'the resource CTA points to the protected Risk Lab, not a dead-end toast');
 assert.match(academy, /Intérêt pour Premium/, 'the local interest preference is not presented as a real waiting list');
-assert.match(academy, /aucune inscription et n’envoie aucune notification/, 'the interest preference discloses that it creates no signup or notification');
+assert.match(academy, /ne crée ni compte, ni abonnement, ni liste d’attente et n’envoie aucune notification/, 'the interest preference discloses that it creates no account, subscription, waitlist, or notification');
 assert.match(academy, /Enregistrer mon intérêt sur cet appareil/, 'the action label accurately describes a local preference');
 assert.match(academy, /ne recevras pas de notification/, 'the confirmation does not claim a future contact');
 assert.match(app, /getElementById\('access-form-note'\)/, 'BFF auth mode updates the access note');
@@ -57,7 +54,7 @@ assert.match(app, /Relis le raisonnement présenté, puis choisis une autre rép
 assert.match(app, /Le quiz de vérification est maintenant accessible/, 'correct exercises explain the quiz transition');
 assert.match(app, /Cette validation est conservée localement sur cet appareil/, 'correct quizzes explain local persistence');
 assert.match(app, /getElementById\('progress-next-action'\)/, 'progression updates a dedicated next-action control');
-assert.match(app, /DDA Premium · démonstration/, 'membership runtime keeps the pedagogical demo status');
+assert.match(app, /Aperçu Premium local/, 'membership runtime keeps the pedagogical demo status');
 assert.match(polish, /\.landing-free-proof\{/, 'Free value block has dedicated styling');
 assert.match(polish, /#access \.access-form-note\{/, 'access note has dedicated styling');
 assert.match(polish, /#access \.onboarding-form-note\{/, 'onboarding note has dedicated styling');
@@ -68,6 +65,7 @@ assert.match(polish, /body\.access-mode \.mobile-nav/, 'visitor access does not 
 assert.match(polish, /#access \.access-sequence\{display:flex[^}]*color:#d5dfed/, 'the three-step entry guide is spaced and high-contrast on the dark background');
 assert.match(polish, /#access \.access-sequence>span b\{color:#f5c96b/, 'the step numbers use a high-contrast accent');
 assert.match(polish, /#access \.access-back-link\{[^}]*color:#f5c96b/, 'the public return link has visible, high-contrast styling on the dark access card');
+assert.match(polish, /@media\(min-width:860px\)\{body\.dda-auth-shell #access\{min-height:0;align-items:start\}body\.dda-auth-shell #access \.access-shell\{min-height:0;align-items:start\}\}/, 'desktop access content is aligned to the top in the actual auth shell');
 assert.match(core, /id: 'lesson', label: 'Comprendre'[\s\S]*id: 'exercise', label: 'Essayer'[\s\S]*id: 'quiz', label: 'Vérifier'[\s\S]*id: 'review', label: 'Continuer'/, 'M0.1 exposes the four pedagogical stages');
 assert.match(core, /id: 'exercise', outline: practice\.heading, step: 'exercise'/, 'M0.1 keeps the exercise gate in the exercise stage');
 assert.match(core, /id: 'quiz', outline: evaluation\.heading, step: 'quiz', locked: true/, 'M0.1 keeps the quiz locked until the exercise is completed');

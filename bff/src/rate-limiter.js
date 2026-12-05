@@ -42,11 +42,6 @@ const RULES = {
   'verify-email': { windowSeconds: 3600, limit: 10 },
   login: { windowSeconds: 900, limit: 10 },
   'password-reset-request': { windowSeconds: 3600, limit: 5 },
-  // Security audit (2026-12): these two guard the one-time recovery
-  // code/token exchange itself -- the actual brute-force target, more
-  // sensitive than the request step above. They were missing from this
-  // table entirely, so checkAuthRateLimit()'s `if (!rule) return true`
-  // silently let both routes through with NO rate limit at all.
   'password-reset-exchange': { windowSeconds: 3600, limit: 10 },
   'password-reset-verify': { windowSeconds: 3600, limit: 10 },
   'password-reset-confirm': { windowSeconds: 3600, limit: 10 },

@@ -5,9 +5,9 @@
    lesson and every correct quiz answer without defeating any
    authentication or entitlement check. They now live only on the
    authenticated BFF (bff/src/m1-content.js), behind
-   GET /v1/m1/content/M1.1 (the same hasAdvancedModulesAccess() guard
-   /v1/m1/preview already uses — M1 has no free-preview lesson, unlike
-   P2.1, so every M1.* id requires it).
+   GET /v1/m1/content/M1.1 (the same authenticated-session guard
+   /v1/m1/preview already uses — M1 content is server-loaded, unlike
+   P2.1, so every M1.* id requires authentication).
 
    This file only fetches that content and sets the exact same
    globalThis.DDAM1GoldenLesson global dda-core.js's buildCurriculum()

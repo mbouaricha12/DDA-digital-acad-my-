@@ -3,7 +3,7 @@
 /* ==========================================================================
    M1 CONTENT — the real authored text, exercises and quiz answers for the
    three M1 lessons (M1.1, M1.2, M1.3), which the roadmap and /launch/ both
-   describe as reserved for the advanced_modules entitlement, not DDA Free
+   describe as available to Free authenticated learners
    (CDCP-OS §4.2, arbitrage D1 Option B).
 
    This module exists for the exact same reason bff/src/premium-content.js
@@ -18,7 +18,7 @@
 
    The fix mirrors Lot 2 exactly: this data now lives ONLY here, on the
    server, imported by nothing but bff/src/app.js's authenticated
-   /v1/m1/content/:lessonId route (guarded by hasAdvancedModulesAccess(),
+   /v1/m1/content/:lessonId route (guarded by authenticated session access,
    the same snapshot already used for Premium). It is never required by,
    bundled into, or copied to anything under dist/ — grep dist/ for the
    strings below and they must not appear there.

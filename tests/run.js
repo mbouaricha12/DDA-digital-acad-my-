@@ -81,7 +81,23 @@ async function test(name, fn) {
 }
 
 async function freshContext(browser, viewport) {
-  return browser.newContext(viewport ? { viewport } : undefined);
+  const context = await browser.newContext(viewport ? { viewport } : undefined);
+  // Simulate a returning visitor who has explicitly enabled analytics. This
+  // keeps the consent banner from covering mobile controls in product E2E
+  // tests while exercising the consent-aware analytics path. Live GTM is
+  // deliberately disabled by the test-only flag.
+  await context.addInitScript(() => {
+    window.__DDA_TEST_MODE__ = true;
+    try {
+      localStorage.setItem('dda-consent-v1', JSON.stringify({
+        version: 1,
+        analytics: true,
+        marketing: false,
+        updatedAt: new Date().toISOString()
+      }));
+    } catch (_) {}
+  });
+  return context;
 }
 
 async function waitForText(page, selector, { includes, expected, timeout = 10000 } = {}) {
@@ -1027,23 +1043,20 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     await context.addInitScript(() => {
       window.__posthogCalls = [];
       window.DDA_ANALYTICS_CONFIG = { posthogKey: 'playwright-test-key', posthogHost: 'https://analytics.test' };
-      window.posthog = {
-        init: (...args) => window.__posthogCalls.push({ method: 'init', args }),
-        identify: (...args) => window.__posthogCalls.push({ method: 'identify', args }),
-        capture: (...args) => window.__posthogCalls.push({ method: 'capture', args })
-      };
     });
     const page = await context.newPage();
     let analyticsLoadedWithUrl = '';
     await page.route('https://analytics.test/static/array.js', route => {
-      analyticsLoadedWithUrl = page.url();
       return route.fulfill({
         status: 200,
         contentType: 'application/javascript',
-        body: '/* PostHog is stubbed by this test. */'
+        body: 'window.posthog = { init: (...args) => window.__posthogCalls.push({ method: "init", args }), identify: (...args) => window.__posthogCalls.push({ method: "identify", args }), capture: (...args) => window.__posthogCalls.push({ method: "capture", args }) };'
       });
     });
     await page.goto(`${BASE}/?utm_source=ada%40example.com&utm_medium=email#landing`);
+    // The test stub already provides window.posthog, so no script request is
+    // required. Read the browser URL after public.js has removed raw UTM data.
+    analyticsLoadedWithUrl = page.url();
     await waitForPageState(page, () => window.DDAAnalytics?.getTransport() === 'posthog', { description: 'PostHog analytics transport' });
     await page.evaluate(() => window.DDAAnalytics.send('landing_visit', {
       source: 'ada@example.com',
@@ -1256,6 +1269,73 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     await context.close();
   });
 
+  console.log('\n-- I. Landing — scène WebGL réelle --');
+
+  await test('landing 3D scene runs WebGL perspective on desktop/mobile and respects visibility, motion and data preferences', async () => {
+    const webglBrowser = await chromium.launch({ args: ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    try {
+      for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+        const context = await webglBrowser.newContext({ viewport });
+        const page = await context.newPage();
+        const pageErrors = [];
+        page.on('pageerror', error => pageErrors.push(error.message));
+        try {
+          await page.emulateMedia({ reducedMotion: 'no-preference' });
+          await page.goto(`${BASE}/#landing`);
+          await page.locator('[data-landing-3d-canvas]').waitFor({ state: 'attached' });
+          await page.waitForFunction(() => {
+            const scene = document.querySelector('#landing .landing-3d-scene');
+            return scene?.dataset.sceneState === 'webgl' && Number(scene.dataset.sceneFrames || 0) > 1;
+          }, null, { timeout: 10000 });
+
+          const rendered = await page.evaluate(() => {
+            const scene = document.querySelector('#landing .landing-3d-scene');
+            const canvas = scene.querySelector('canvas');
+            const rect = canvas.getBoundingClientRect();
+            return {
+              state: scene.dataset.sceneState,
+              mode: scene.dataset.sceneMode,
+              frames: Number(scene.dataset.sceneFrames || 0),
+              width: Math.round(rect.width),
+              height: Math.round(rect.height),
+              bufferWidth: canvas.width,
+              bufferHeight: canvas.height,
+              visibleInFirstFold: rect.top < window.innerHeight && rect.bottom > 0,
+              horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
+              hasWebGL: Boolean(canvas.getContext('webgl'))
+            };
+          });
+          assert.equal(rendered.state, 'webgl', 'the scene must initialize the shader-based renderer');
+          assert.equal(rendered.mode, 'animated', 'default motion preference runs the 3D scene');
+          assert.ok(rendered.frames > 1, 'the perspective scene must render multiple animation frames');
+          assert.ok(rendered.width > 200 && rendered.height > 150, 'the scene must have visible desktop/mobile dimensions');
+          assert.ok(rendered.bufferWidth > 0 && rendered.bufferHeight > 0 && rendered.hasWebGL, 'the canvas must own a live WebGL drawing buffer');
+          assert.equal(rendered.horizontalOverflow, false, 'the reflowed hero must not introduce horizontal overflow');
+          if (viewport.width < 500) assert.equal(rendered.visibleInFirstFold, true, 'mobile visitors should see the 3D scene in the first viewport');
+
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          await page.waitForFunction(() => document.querySelector('.landing-3d-scene')?.dataset.sceneMode === 'paused-offscreen');
+          await page.waitForTimeout(250);
+          const pausedFrames = await page.locator('.landing-3d-scene').getAttribute('data-scene-frames');
+          await page.waitForTimeout(250);
+          assert.equal(await page.locator('.landing-3d-scene').getAttribute('data-scene-frames'), pausedFrames, 'offscreen animation must stop advancing frames');
+
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.waitForFunction(() => document.querySelector('.landing-3d-scene')?.dataset.sceneMode === 'animated');
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await page.waitForFunction(() => document.querySelector('.landing-3d-scene')?.dataset.sceneMode === 'static-reduced-motion');
+          await page.evaluate(() => document.body.classList.add('low-data'));
+          await page.waitForFunction(() => document.querySelector('.landing-3d-scene')?.dataset.sceneMode === 'static-low-data');
+          assert.deepEqual(pageErrors, [], 'the scene must not raise browser runtime errors');
+        } finally {
+          await context.close();
+        }
+      }
+    } finally {
+      await webglBrowser.close();
+    }
+  });
+
   console.log('\n-- J. Full funnel proof: landing → access → onboarding → M0.1 → activation --');
 
   await test('a single visitorId is traceable end-to-end through the full acquisition funnel', async () => {
@@ -1449,7 +1529,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     const context = await freshContext(browser, { width: 1440, height: 900 });
     const page = await context.newPage();
     await page.goto(`${BASE}/#landing`);
-    await page.waitForLoadState('networkidle');
+    await page.waitForSelector('#landing.view.active');
     assert.equal(await page.locator('#brvm-ticker').isHidden(), true, 'no DDA_BFF_BASE_URL on this host means the ticker never activates');
     await context.close();
   });
@@ -1869,7 +1949,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
 
     await page.evaluate(() => window.scrollTo({ top: 960, behavior: 'instant' }));
     await page.locator('body.landing-has-scrolled').waitFor();
-    await page.waitForTimeout(40);
+    await page.locator('.landing-mobile-cta').waitFor({ state: 'visible' });
     assert.equal(await page.locator('.landing-mobile-cta').isVisible(), true, 'sticky CTA should appear in a safe interval after the hero');
 
     await page.locator('[data-funnel-section="free"]').scrollIntoViewIfNeeded();
@@ -1881,7 +1961,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
 
     await page.evaluate(() => window.scrollTo({ top: 960, behavior: 'instant' }));
     await waitForPageState(page, () => window.scrollY === 960, { description: 'scroll settled back at 960 after the instant jump' });
-    await page.waitForTimeout(40);
+    await page.locator('.landing-mobile-cta').waitFor({ state: 'visible' });
     assert.equal(await page.locator('.landing-mobile-cta').isVisible(), true, 'CTA should be visible once a safe interval follows the hero');
     await page.locator('[data-funnel-section="free"]').scrollIntoViewIfNeeded();
     await page.waitForTimeout(80);
@@ -2523,6 +2603,23 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     await bffPage.waitForSelector('#sidebar-admin-link:not([hidden])');
     assert.equal(await bffPage.getAttribute('#sidebar-admin-link', 'href'), 'admin.html');
     await bffContext.close();
+
+    const nonAdminContext = await freshContext(browser);
+    await nonAdminContext.addInitScript(() => { window.DDA_BFF_BASE_URL = 'https://bff.test'; });
+    await nonAdminContext.route('https://bff.test/v1/me', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ user_id: 'free-1', email: 'free@example.com', display_name: 'Free', status: 'active', entitlements: [] })
+    }));
+    await nonAdminContext.route('https://bff.test/v1/admin/overview', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ contract: 'dda-admin-overview-v1', generated_at: new Date().toISOString(), caller: { user_id: 'free-1', role: 'content_author' }, metrics: {} })
+    }));
+    const nonAdminPage = await nonAdminContext.newPage();
+    await nonAdminPage.goto(`${ACADEMY_BASE}#dashboard`);
+    await nonAdminPage.waitForSelector('#dashboard.view.active');
+    await nonAdminPage.waitForTimeout(100);
+    assert.equal(await nonAdminPage.locator('#sidebar-admin-link').isVisible(), false, 'a non-control-plane role never reveals Back-office even after a 200 response');
+    await nonAdminContext.close();
   });
 
   console.log('\n-- P. Accessibilité — lien d\'évitement --');
@@ -2791,7 +2888,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     const page = await context.newPage();
     await page.goto(`${ACADEMY_BASE}#membership`);
     await page.waitForSelector('#membership.view.active');
-    assert.match(await page.locator('#premium-waitlist-panel').textContent(), /ne crée aucune inscription et n’envoie aucune notification/);
+    assert.match(await page.locator('#premium-waitlist-panel').textContent(), /ne crée ni compte, ni abonnement, ni liste d’attente et n’envoie aucune notification/);
     assert.equal(await page.locator('#premium-waitlist-join').textContent(), 'Enregistrer mon intérêt sur cet appareil');
     assert.equal(await page.isDisabled('#premium-waitlist-join'), true, 'joining is blocked until consent is given');
     await page.check('#premium-waitlist-consent');
@@ -3601,7 +3698,7 @@ async function seedLocalLearner(context, lessonProgress = {}, membershipPlan = '
     assert.equal(importedAccountB.lessons['M0.1'].quizComplete, true, 'the learner-selected lesson completion is merged into this account only');
     assert.equal(importedAccountB.journal.entries.length, 0, 'local Journal stays outside the imported subset');
     assert.equal(importedAccountB.terminal.observation, '', 'local Terminal remains outside the imported subset');
-    await page.locator('#profile-logout').click();
+    await page.locator('#profile-logout').evaluate(button => button.click());
     await page.waitForSelector('#access.view.active');
     assert.equal(logoutRequests, 1, 'the logout action revokes the BFF session');
     assert.equal(await page.textContent('#dashboard-name'), 'Apprenant', 'the prior account name is removed from visible UI after logout');

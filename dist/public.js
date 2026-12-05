@@ -70,7 +70,7 @@
     '.experience-flow li', '.landing-product > *', '.product-window', '.product-index article',
     '.landing-proof > *', '.proof-composition > *', '.proof-principles li', '.landing-ecosystem > *',
     '.domain-rail article', '.landing-institution > div', '.landing-demo-grid article',
-    '.landing-problem-list li', '.landing-steps-list li', '.landing-plan-card', '.landing-guardrails > *',
+    '.landing-problem-list li', '.landing-steps-list li', '.landing-guardrails > *',
     '.landing-final-cta > *',
     // Sections added after this reveal system was first wired (DDA Lab/Resources/
     // Testimonials, FAQ, differentiation/mission bands) never got added to the
@@ -223,7 +223,7 @@
     },
     privacy: {
       title: 'Politique de confidentialité',
-      content: `<p class="public-doc-meta"><strong>Dernière mise à jour :</strong> 15 octobre 2026</p><h3>1. Données traitées</h3><p>Dans la version locale actuelle, le profil, les réponses, le journal et la progression sont conservés sur l’appareil de l’utilisateur. DDA ne demande pas de donnée bancaire et ne vend pas les données personnelles.</p><h3>2. Mesure d’audience</h3><p>Le prototype conserve certains événements de parcours dans une file locale de diagnostic. Aucun identifiant ni hôte d’analytics externe n’est configuré dans la version publique actuelle. Si une mesure externe est activée plus tard, son fournisseur, ses finalités et ses règles de consentement seront documentés avant activation.</p><h3>3. Finalités</h3><p>Les données servent à faire fonctionner le parcours, restaurer une session locale, améliorer l’expérience et comprendre l’acquisition de manière agrégée. Elles ne servent pas à produire des signaux de marché.</p><h3>4. Droits</h3><p>L’utilisateur peut effacer ses données locales depuis son profil ou son navigateur. Pour toute demande relative aux données locales ou à un futur traitement serveur, écris à <a href="mailto:dariusdigitalacademy@gmail.com">dariusdigitalacademy@gmail.com</a>. L’identité juridique complète de l’éditeur et les coordonnées réglementaires devront être précisées avant le lancement commercial officiel.</p><h3>5. Sous-traitants</h3><p>Aucun partage commercial ou publicitaire n’est activé dans cet aperçu. Tout service futur devra être documenté, sécurisé et soumis aux exigences légales applicables.</p><h3>6. Contact confidentialité</h3><p>Pour toute demande relative aux données, écris à <a href="mailto:dariusdigitalacademy@gmail.com">dariusdigitalacademy@gmail.com</a>. Les données pédagogiques du prototype restent principalement dans le navigateur et peuvent être supprimées depuis le profil ou les réglages du navigateur.</p>`
+      content: `<p class="public-doc-meta"><strong>Dernière mise à jour :</strong> 28 novembre 2026</p><h3>1. Données traitées</h3><p>Dans la version locale actuelle, le profil, les réponses, le journal et la progression sont conservés sur l’appareil de l’utilisateur. DDA ne demande pas de donnée bancaire et ne vend pas les données personnelles.</p><h3>2. Mesure d’audience et services tiers</h3><p>DDA propose Google Tag Manager (conteneur GTM-TRR25PJT) et la mesure produit PostHog pour comprendre l’utilisation de la plateforme. Le conteneur GTM n’est chargé qu’après l’acceptation d’au moins une catégorie facultative. Les balises Google Analytics/GA4 doivent respecter le consentement « Mesure d’audience » ; les balises publicitaires doivent respecter séparément le consentement « Marketing ». PostHog n’est initialisé qu’avec le consentement « Mesure d’audience ». Le refus n’empêche pas l’accès aux contenus pédagogiques.</p><p>Avant consentement, les événements de diagnostic peuvent rester dans une file locale pseudonyme du navigateur et ne sont pas transmis à ces fournisseurs. Les événements transmis après accord sont soumis à une liste de données autorisées : les réponses pédagogiques, le journal, le nom et l’adresse e-mail ne sont pas envoyés par l’adaptateur analytique DDA. Les fournisseurs peuvent toutefois recevoir des données techniques de connexion lors du chargement de leurs services après consentement.</p><h3>3. Finalités</h3><p>Les données servent à faire fonctionner le parcours, restaurer une session locale, améliorer l’expérience et comprendre l’acquisition de manière agrégée. Elles ne servent pas à produire des signaux de marché.</p><h3>4. Droits</h3><p>L’utilisateur peut effacer ses données locales depuis son profil ou son navigateur. Pour toute demande relative aux données locales ou à un futur traitement serveur, écris à <a href="mailto:dariusdigitalacademy@gmail.com">dariusdigitalacademy@gmail.com</a>. L’identité juridique complète de l’éditeur et les coordonnées réglementaires devront être précisées avant le lancement commercial officiel.</p><h3>5. Sous-traitants</h3><p>Google Tag Manager/Google Analytics et PostHog peuvent être utilisés selon les choix de consentement ci-dessus et la configuration active des balises. DDA ne vend pas les données personnelles. Les transferts éventuels et les durées de conservation dépendent également des paramètres des fournisseurs, qui doivent être vérifiés dans leurs consoles respectives.</p><h3>6. Contact confidentialité</h3><p>Pour toute demande relative aux données, écris à <a href="mailto:dariusdigitalacademy@gmail.com">dariusdigitalacademy@gmail.com</a>. Les données pédagogiques du prototype restent principalement dans le navigateur et peuvent être supprimées depuis le profil ou les réglages du navigateur.</p><p><button type="button" data-dda-open-consent>Gérer mes préférences de confidentialité</button></p>`
     },
     cookies: {
       title: 'Gestion des cookies et du stockage local',
@@ -284,6 +284,7 @@
   let ctaFrame = 0;
   function syncCta() {
     const mobile = window.matchMedia?.('(max-width: 639px)').matches || window.innerWidth <= 639;
+    const scrolledPastHero = window.scrollY > 520;
     let covered = false;
     // Keep the first post-hero interval clear. The content-overlap fixture
     // still scrolls far beyond this boundary, so raising it avoids a stale
@@ -301,7 +302,7 @@
       }
     }
     document.body.classList.toggle('landing-cta-covering-content', covered);
-    document.body.classList.toggle('landing-has-scrolled', window.scrollY > 520);
+    document.body.classList.toggle('landing-has-scrolled', scrolledPastHero);
   }
   const requestCtaSync = () => {
     if (ctaFrame) return;
@@ -315,6 +316,9 @@
     else requestCtaSync();
   }, { passive: true });
   window.addEventListener('resize', requestCtaSync, { passive: true });
+  // Re-check once at the end of a smooth scroll where supported; scroll and
+  // resize work remain coalesced through requestAnimationFrame.
+  window.addEventListener('scrollend', requestCtaSync, { passive: true });
   syncCta();
 
   // Vidéo de présentation landing (CDCP-OS addendum, issue #240) : désormais

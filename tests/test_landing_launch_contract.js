@@ -23,5 +23,6 @@ assert(html.includes('AFRIQUE FRANCOPHONE') && html.includes('VOCATION INTERNATI
 assert(css.includes('background:#07111f!important'), 'Le menu mobile doit rester opaque');
 assert(css.includes('.legal-dialog::backdrop'), 'La modale légale doit avoir un backdrop accessible');
 assert(!html.includes('Conditions — bientôt') && !html.includes('Cookies — bientôt'), 'Le footer ne doit plus afficher de mentions légales provisoires');
+assert.match(html, /<a class="landing-premium-cta" href="academy\.html#membership"[^>]*>Découvrir Premium/, 'La landing doit exposer un CTA Premium visible et relié à la vue Academy réelle');
 
 console.log('RESULT: Landing launch, legal surface and mobile navigation contract passed');

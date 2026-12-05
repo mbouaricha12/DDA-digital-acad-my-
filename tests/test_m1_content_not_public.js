@@ -5,12 +5,11 @@
 
    The repo-state inspection on 2026-11-20 found the project's second
    severest unresolved content-leak: the real text, exercises and quiz
-   answers of M1.1/M1.2/M1.3 — reserved for the advanced_modules entitlement
-   (CDCP-OS §4.2, /launch/'s own copy) — were embedded in clear text in
+   answers of M1.1/M1.2/M1.3 — available to Free authenticated learners — were embedded in clear text in
    public, statically-served browser files (dist/m1-1-lesson.js,
    dist/m1-2-lesson.js, dist/m1-3-lesson.js), readable by anyone, Free or
    anonymous, with a single unauthenticated request. There was no server
-   route to even deny: canUnlock('advanced_modules') only ever controlled
+   route to even deny: canUnlock('lesson_m01') only ever controlled
    whether the already-shipped data was rendered client-side. This fix
    mirrors Lot 2's P2.2/LAB4/LABCAP fix exactly: the content now lives only
    on the authenticated BFF (bff/src/m1-content.js), behind
@@ -102,7 +101,7 @@ function request(server, requestPath) {
       }
     });
 
-    await testAsync('an authenticated session with no advanced_modules entitlement is refused (403), never served real content', async () => {
+    await testAsync('an authenticated Free session is allowed (200) without any advanced_modules entitlement', async () => {
       const freeAuth = { async getUser(userId) { return { user_id: userId, email: 'free@example.com', email_verified: true, display_name: 'Free', status: 'active', entitlements: [] }; } };
       const freeSessions = new MemorySessionStore();
       const row = await freeSessions.create({ user_id: 'user-free', token_hash: require('node:crypto').createHash('sha256').update('t').digest('hex'), provider_access_token_enc: null, provider_refresh_token_enc: null, user_agent: 'test', ip_hash: 'x', created_at: new Date().toISOString(), last_seen_at: new Date().toISOString(), expires_at: new Date(Date.now() + 86400000).toISOString() });
@@ -118,26 +117,25 @@ function request(server, requestPath) {
       try {
         const response = await new Promise((resolve, reject) => {
           const req = http.request({ ...freeServer.address(), method: 'GET', path: '/v1/m1/content/M1.1', headers: { Origin: 'http://localhost:8745', Cookie: '__Host-dda_session=t' } }, res => {
-            let text = ''; res.on('data', c => { text += c; }); res.on('end', () => resolve({ status: res.statusCode, body: text }));
+            let text = ''; res.on('data', c => { text += c; }); res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(text) }));
           });
           req.on('error', reject); req.end();
         });
-        assert.equal(response.status, 403, 'a Free/no-entitlement session must be refused, never served real content');
-        assert.ok(!response.body.includes('Le prix se déplace quand l’équilibre'), 'the real authored text must never appear in a 403 response body');
+        assert.equal(response.status, 200, 'an authenticated Free session must receive M1 content');
+        assert.deepEqual(response.body.lesson, M1_CONTENT['M1.1']);
       } finally {
         await new Promise(resolve => freeServer.close(resolve));
       }
     });
 
-    await testAsync('the content actually served to a genuinely entitled session matches bff/src/m1-content.js exactly, proving the route is real (not a stub that happens to also deny other callers)', async () => {
+    await testAsync('the content actually served to an authenticated session matches bff/src/m1-content.js exactly, proving the route is real (not a stub that happens to also deny other callers)', async () => {
       const entitledAuth = { async getUser(userId) { return { user_id: userId, email: 'a@example.com', email_verified: true, display_name: 'A', status: 'active', entitlements: [] }; } };
       const entitledSessions = new MemorySessionStore();
       const row = await entitledSessions.create({ user_id: 'user-1', token_hash: require('node:crypto').createHash('sha256').update('t').digest('hex'), provider_access_token_enc: null, provider_refresh_token_enc: null, user_agent: 'test', ip_hash: 'x', created_at: new Date().toISOString(), last_seen_at: new Date().toISOString(), expires_at: new Date(Date.now() + 86400000).toISOString() });
       assert.ok(row, 'session row created');
-      // Entitled via the admin-granted layer (entitlementsStore), with no
-      // live Chariow membership at all — proving advanced_modules access
-      // does not require Premium specifically, and that an admin grant
-      // alone is sufficient (the additive-layer bug fixed alongside this).
+      // No commercial entitlement is needed: M1 is Free authenticated.
+      // Keep an explicit store here to prove the route does not accidentally
+      // consult advanced_modules as a runtime gate.
       const entitlementsStore = { async listForUser() { return [{ entitlement_key: 'advanced_modules', status: 'active', expires_at: null }]; } };
       const entitlements = { async getForUser() { return { membership: null, entitlements: [] }; } };
       const entitledHandler = createBff({

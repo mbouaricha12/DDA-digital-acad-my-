@@ -94,3 +94,17 @@ Cet échec ne doit pas être masqué ni corrigé dans la tranche SEO. Il mérite
 ## Étape suivante
 
 Créer et faire relire la PR de cette branche. Après approbation, déployer sur GitHub Pages puis vérifier les réponses HTTP, les canonicals, les cartes sociales et `/commencer/` sur `https://dariusdigitalacademy.com`. Ne pas fusionner automatiquement tant que cette revue n’est pas obtenue.
+
+
+## Addendum — état constaté le 1er décembre 2026
+
+Ce rapport reste une photographie de la branche et du site au 13 novembre; ses conclusions ci-dessus ne décrivent pas toutes l’état actuel.
+
+- `/commencer/` est maintenant indexable : la page publiée répond HTTP 200, porte `index, follow`, a un canonical auto-référencé et figure dans le sitemap. La mention historique de `noindex` ne doit donc plus servir de référence opérationnelle.
+- `academy.html` répond publiquement HTTP 200 et porte toujours `noindex, nofollow`. Elle est absente du sitemap, mais n’est pas bloquée par `robots.txt`. Le terme « page privée » utilisé plus haut ne signifie pas qu’un contrôle d’accès protège cette URL.
+- Les pages `/live/`, `/business/`, `/experts/`, `/community/` et `/ai/` existent toujours, mais ne sont plus explicitement indexables : elles sont conservées avec `noindex, follow` et omises du sitemap, sans suppression de leur code ou de leur contenu. Cette décision est documentée dans le commit `334650033ef78bf1385ee5473b4d1f9d11b9c4a3`.
+- Le sitemap publié contient actuellement douze URL indexables : l’accueil, `/commencer/` et dix pages documentaires. Le contrat de métadonnées couvre en plus les cinq pages futures, qui restent publiques mais non indexables.
+- Au 1er décembre, deux titres publiés restent trop longs (`/cookies/` : 65 caractères; `/risks/` : 67). Leur raccourcissement, la traduction de quelques anglicismes visibles et les contrats de régression associés sont proposés dans la PR SEO distincte [#331](https://github.com/mbouaricha12/DDA-digital-acad-my-/pull/331), ouverte contre `main` et non fusionnée.
+- Une mesure de laboratoire Playwright donne des indications pour la homepage et `/commencer/`, mais PageSpeed Insights a répondu HTTP 429; les données CrUX et l’INP terrain restent donc non confirmés. Les détails, URLs, tests et références sont dans le [rapport de suivi du 1er décembre](DDA_SEO_CRAWLER_AUDIT_FOLLOWUP_2026-12-01.md).
+
+Le `main` distant vérifié après fetch est `8d9d1727029a14ce28a52b78d084b3f8fc4ccf27`. Les observations HTTP du site publié ont été faites directement le 1er décembre; la branche de correction reste distincte et aucune mise en production n’a été lancée.
