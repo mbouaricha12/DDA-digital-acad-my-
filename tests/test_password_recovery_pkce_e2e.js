@@ -46,6 +46,7 @@ const { createBff } = require('../bff/src/app');
 const { MemorySessionStore } = require('../bff/src/session-store');
 const { MemoryMutationStore } = require('../bff/src/idempotency');
 const { computeCodeChallenge } = require('../bff/src/pkce');
+const { sha256 } = require('../bff/src/security');
 
 const DIST = path.join(__dirname, '..', 'dist');
 const SITE_PORT = 8763;
@@ -178,6 +179,12 @@ function startBffServer(auth, logs, { recoveryVerifierTtlMs = 30 * 60 * 1000, si
   });
   const { key, cert } = makeSelfSignedCert();
   const server = https.createServer({ key, cert }, handler);
+  // Test-only hook: exposes the in-memory session store on the server object
+  // so a scenario can directly corrupt a stored row (e.g. an encrypted
+  // provider token) to reproduce a real failure mode. This is a test-harness
+  // convenience only — createBff() itself never exposes its session store
+  // this way, and no production code path is affected.
+  server.ddaSessions = sessions;
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
@@ -511,6 +518,120 @@ async function initPage(context, bffBase) {
         const staleStatus = await stalePage.evaluate(async base => (await fetch(`${base}/v1/me`, { credentials: 'include' })).status, bffBase);
         assert.equal(staleStatus, 401, 'B\'s pre-reset cookie must not remain usable after rotation');
         await staleContext.close();
+
+        await contextA.close();
+        await contextB.close();
+      } finally { await new Promise(resolve => bff.close(resolve)); }
+    });
+
+    // ---- Scenario H — complementary fix (2026-12): an unreadable refresh token must never skip revocation ----
+    // Edge case found in scenario G's own fix: provider_refresh_token_enc was
+    // decrypted BEFORE the try block that calls sessions.revokeAll(). If that
+    // decrypt throws (a corrupted/unreadable ciphertext), the throw used to
+    // escape before revokeAll() ever ran, leaving every pre-reset session —
+    // including the attacker's — fully valid, exactly the gap the P2 fix was
+    // meant to close. This reproduces it directly: A has an old session, B
+    // performs a real PKCE recovery exchange, and this test then corrupts B's
+    // own stored provider_refresh_token_enc in the in-memory session store
+    // (exposed via bff.ddaSessions for this purpose only) before B confirms.
+    // With the old code this throws past revokeAll() and the test fails; with
+    // the fix, revokeAll() has already run by the time the decrypt throws, so
+    // both A's and B's old sessions are dead, cookies are cleared, the
+    // response is an honest 500, and the new password nonetheless took effect
+    // at GoTrue (confirmPasswordReset already succeeded before any of this).
+    await test('H. an unreadable refresh token during session rotation still revokes every old session, never just some', async () => {
+      const auth = makeFakeGoTrue();
+      const logs = [];
+      const bff = await startBffServer(auth, logs);
+      const bffBase = `https://127.0.0.1:${bff.address().port}`;
+      auth.users.set('scenario-h@example.com', { id: 'user-h', password: 'OriginalPasswordH123!', confirmed: true, displayName: 'H' });
+      try {
+        // Session A — an older session on a different browser.
+        const contextA = await browser.newContext({ ignoreHTTPSErrors: true });
+        const pageA = await initPage(contextA, bffBase);
+        await pageA.click('#bff-mode-login');
+        await pageA.fill('#email', 'scenario-h@example.com');
+        await pageA.fill('#access-password', 'OriginalPasswordH123!');
+        await pageA.click('#signup-form button[type=submit]');
+        await pageA.waitForSelector('#onboarding-form:not([hidden]), .view.active#lesson', { timeout: 10000 });
+        const meBefore = await pageA.evaluate(async base => (await fetch(`${base}/v1/me`, { credentials: 'include' })).status, bffBase);
+        assert.equal(meBefore, 200, 'sanity: session A is genuinely authenticated before the reset even starts');
+
+        // Session B — performs the real recovery/PKCE exchange.
+        const contextB = await browser.newContext({ ignoreHTTPSErrors: true });
+        const pageB = await initPage(contextB, bffBase);
+        await pageB.click('#bff-mode-login');
+        await pageB.click('#bff-forgot-password');
+        await pageB.fill('#recovery-email', 'scenario-h@example.com');
+        await pageB.click('#bff-recovery-form button[type=submit]');
+        await pageB.waitForFunction(() => document.getElementById('recovery-error').textContent.length > 0);
+        const code = auth.lastRecoveryCode;
+        assert.ok(code);
+        await pageB.goto(`${SITE_BASE}/academy.html?type=recovery&code=${encodeURIComponent(code)}#access`);
+        await pageB.waitForSelector('#bff-reset-password-form:not([hidden])');
+
+        const preConfirmSessionCookie = (await contextB.cookies(bffBase)).find(c => c.name === '__Host-dda_session');
+        assert.ok(preConfirmSessionCookie, 'the recovery exchange must already have issued B a session cookie');
+
+        // Corrupt B's own stored refresh token — a byte flip breaks AES-GCM's
+        // auth tag, the exact "unreadable ciphertext" failure mode decrypt()
+        // throws on, without changing the ciphertext's length or shape.
+        const sessionRow = [...bff.ddaSessions.sessions.values()].find(row => row.token_hash === sha256(preConfirmSessionCookie.value));
+        assert.ok(sessionRow, 'must find B\'s real session row in the in-memory store');
+        assert.ok(sessionRow.provider_refresh_token_enc, 'B\'s session must carry an encrypted refresh token to corrupt');
+        const corrupted = Buffer.from(sessionRow.provider_refresh_token_enc, 'base64url');
+        corrupted[corrupted.length - 1] ^= 0xff;
+        sessionRow.provider_refresh_token_enc = corrupted.toString('base64url');
+
+        // B confirms the new password directly (bypassing the UI form so the
+        // exact status/body can be asserted) — same route, same cookies.
+        const confirmResult = await pageB.evaluate(async ({ base, password }) => {
+          const r = await fetch(`${base}/v1/auth/password-reset/confirm`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }), credentials: 'include'
+          });
+          return { status: r.status, body: await r.json().catch(() => null) };
+        }, { base: bffBase, password: 'BrandNewPasswordH99!' });
+
+        // Mot de passe GoTrue: the new password was still recorded server-side —
+        // confirmPasswordReset() already succeeded before the rotation step ever ran.
+        assert.equal(auth.users.get('scenario-h@example.com').password, 'BrandNewPasswordH99!', 'the new password must still be recorded even though session rotation failed');
+
+        // Réponse de confirmation: an honest 500, never a success.
+        assert.equal(confirmResult.status, 500, 'an unreadable refresh token during rotation must fail the request, not silently succeed');
+        assert.equal(confirmResult.body?.code, 'session_rotation_failed', 'the failure must be reported as session_rotation_failed');
+
+        // Ancienne session A: dead — revokeAll() must have run before the decrypt failure.
+        const meA = await pageA.evaluate(async base => (await fetch(`${base}/v1/me`, { credentials: 'include' })).status, bffBase);
+        assert.equal(meA, 401, 'A\'s old session must still be revoked even when B\'s own rotation then fails');
+
+        // Ancienne session B: also dead — revokeAll() revokes every session for the user, B's own included.
+        const staleContext = await browser.newContext({ ignoreHTTPSErrors: true });
+        await staleContext.addCookies([{ name: '__Host-dda_session', value: preConfirmSessionCookie.value, url: bffBase }]);
+        const stalePage = await staleContext.newPage();
+        await stalePage.goto(`${SITE_BASE}/academy.html#access`);
+        const staleStatus = await stalePage.evaluate(async base => (await fetch(`${base}/v1/me`, { credentials: 'include' })).status, bffBase);
+        assert.equal(staleStatus, 401, 'B\'s own pre-failure session must be revoked too, not left alive by the failed rotation');
+        await staleContext.close();
+
+        // Cookies de B: effacés — the 500 path must clear cookies, not leave a dead one sitting in the jar.
+        const postFailureCookies = await contextB.cookies(bffBase);
+        assert.equal(postFailureCookies.some(c => c.name === '__Host-dda_session'), false, 'B\'s session cookie must be cleared after a failed rotation, not left behind');
+
+        // Connexion avec le nouveau mot de passe: possible, from a fresh context/cookie jar.
+        const freshContext = await browser.newContext({ ignoreHTTPSErrors: true });
+        const freshLogin = await freshContext.request.fetch(`${bffBase}/v1/auth/login`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Origin: SITE_BASE }, data: JSON.stringify({ email: 'scenario-h@example.com', password: 'BrandNewPasswordH99!' })
+        });
+        assert.equal(freshLogin.status(), 204, 'logging in with the new password must succeed — it really was saved');
+        await freshContext.close();
+
+        // Connexion avec l'ancien mot de passe: refusée.
+        const oldPasswordContext = await browser.newContext({ ignoreHTTPSErrors: true });
+        const oldLogin = await oldPasswordContext.request.fetch(`${bffBase}/v1/auth/login`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Origin: SITE_BASE }, data: JSON.stringify({ email: 'scenario-h@example.com', password: 'OriginalPasswordH123!' })
+        });
+        assert.equal(oldLogin.status(), 401, 'the old password must no longer work');
+        await oldPasswordContext.close();
 
         await contextA.close();
         await contextB.close();
