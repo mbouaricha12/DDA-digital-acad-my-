@@ -885,9 +885,23 @@ function createBff({ config = configFromEnv(), auth, sessions, entitlements = nu
         // unverified or expired provider information. If either the revocation
         // or the new session cannot be completed, this must never be reported
         // as a fully successful reset with a stale session still usable.
-        const providerRefreshToken = current.session.provider_refresh_token_enc ? decrypt(current.session.provider_refresh_token_enc, config.sessionEncryptionKey) : null;
+        //
+        // Edge case closed (2026-12, complementary fix): decrypting
+        // provider_refresh_token_enc can itself throw (a corrupted/unreadable
+        // ciphertext — decrypt() throws on a bad auth tag or bad length).
+        // revokeAll() MUST run first and MUST be inside this same try block:
+        // if the decrypt happened before the try, or outside it, a throw there
+        // would skip revocation entirely and leave every pre-reset session
+        // (including one an attacker may hold) fully valid. Doing the decrypt
+        // last, after revocation, and inside the same catch, means a failure at
+        // any step — revoke, decrypt or create — always lands on the same
+        // fail-secure path below: old sessions already revoked, cookies
+        // cleared, 500 returned. A refresh token that fails to decrypt is
+        // never coerced into null or any other value here — the whole
+        // operation aborts instead.
         try {
           await sessions.revokeAll(current.user.user_id, clock());
+          const providerRefreshToken = current.session.provider_refresh_token_enc ? decrypt(current.session.provider_refresh_token_enc, config.sessionEncryptionKey) : null;
           const created = await createSession(current.user.user_id, { access_token: providerAccessToken, refresh_token: providerRefreshToken }, req);
           setCookies(res, cookieHeaders(config, created.token, created.csrf));
         } catch (error) {
