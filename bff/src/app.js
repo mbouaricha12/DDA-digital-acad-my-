@@ -560,6 +560,21 @@ function createBff({ config = configFromEnv(), auth, sessions, entitlements = nu
       return res.end();
     }
     res.setHeader('X-Request-Id', requestId);
+    // Security hardening (2026-12): unlike dist/ (GitHub Pages — no server,
+    // so only a <meta> CSP is possible there), this BFF is a real server on
+    // Vercel and can set genuine HTTP response headers. This API never
+    // serves HTML (pure JSON + one binary file-download route), so there is
+    // no script/style surface for a CSP to restrict here -- these are the
+    // headers that matter for an API: block MIME-sniffing of the download
+    // route, force HTTPS, strip the referrer leaking internal paths/tokens
+    // to third parties, deny framing, and disable browser features this
+    // origin never uses.
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
     for (const [key, value] of Object.entries(corsHeaders)) res.setHeader(key, value);
     if (!SAFE_METHODS.has(method) && !validateOrigin(req, config)) return sendError(res, 403, 'csrf_failed', 'Origin is not allowed.', requestId);
 

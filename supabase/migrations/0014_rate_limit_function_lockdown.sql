@@ -1,0 +1,29 @@
+-- DDA migration 0014: close a real privilege-escalation gap found during the
+-- 2026-12 security audit (Supabase security advisor: "Public Can Execute
+-- SECURITY DEFINER Function" / "Signed-In Users Can Execute SECURITY
+-- DEFINER Function" on public.dda_rate_limit_hit).
+--
+-- 0008_rate_limiting.sql already ran:
+--   revoke all on function public.dda_rate_limit_hit(...) from anon, authenticated;
+-- but PostgreSQL grants EXECUTE on every newly created function to the
+-- PUBLIC pseudo-role by default, and anon/authenticated are both members of
+-- PUBLIC -- so they kept inheriting EXECUTE through that grant regardless of
+-- the explicit per-role revoke, which never touched PUBLIC itself. Verified
+-- live: information_schema.role_routine_grants showed PUBLIC with EXECUTE on
+-- this function before this migration.
+--
+-- Left as-is, this let any anonymous caller invoke
+-- /rest/v1/rpc/dda_rate_limit_hit directly (bypassing the BFF entirely) with
+-- attacker-chosen p_key/p_window_seconds/p_limit -- able to reset their own
+-- brute-force counters mid-attack, or grief a real learner by pre-emptively
+-- exhausting their login/password-reset bucket (e.g. p_key =
+-- 'login:email:victim@example.com', p_limit = 0).
+--
+-- This migration only tightens a function privilege; it touches no table,
+-- no row, and no application behavior for the BFF's own service-role calls
+-- (service_role keeps EXECUTE, already granted by 0008 and re-asserted
+-- below for clarity). Rollback: `grant execute on function
+-- public.dda_rate_limit_hit(text, integer, integer) to public;` -- not
+-- recommended, it restores the exact gap this migration closes.
+revoke execute on function public.dda_rate_limit_hit(text, integer, integer) from public;
+grant execute on function public.dda_rate_limit_hit(text, integer, integer) to service_role;
